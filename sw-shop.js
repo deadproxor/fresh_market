@@ -3,7 +3,7 @@
  * Strategy: Network-First with Cache Fallback for offline resilience
  */
 
-const CACHE_NAME = 'freshmarket-shop-v1.5.60';
+const CACHE_NAME = 'freshmarket-shop-v1.5.61';
 const STATIC_ASSETS = [
   './shop.html',
   './privacy-geodata.html',

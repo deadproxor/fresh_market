@@ -388,7 +388,7 @@
     "hero": {
       "badge": "Conciergerie du marché • Tournée quotidienne",
       "title": "Du marché matinal — directement à votre porte",
-      "section_sub": "Nous savons quel plaisir c'est de cuisiner avec des produits frais et de qualité, et qu'on n'a pas toujours envie de se lever aux aurores et de parcourir des dizaines d'étals du marché pour cela.\n\nC'est donc très simple : vous choisissez vos produits le soir, et le matin nous allons nous-mêmes au marché, achetons tout le nécessaire et livrons directement à votre porte.",
+      "section_sub": "Nous savons quel plaisir c'est de cuisiner avec des produits frais et de qualité, et qu'on n'a pas toujours envie de se lever aux aurores et de parcourir des dizaines d'étals du marché pour cela.\n\nC'est donc très simple : vous choisissez vos produits le soir, et nous les livrons directement à votre porte le lendemain matin.",
       "cta_catalog": "Explorer le catalogue",
       "cta_how": "Comment ça marche",
       "metric1_val": "avant 23h00",
@@ -416,7 +416,7 @@
     "bento": {
       "section_tag": "Logistique & Standards",
       "section_heading": "Comment fonctionne notre conciergerie matinale.",
-      "section_sub": "Nous savons quel plaisir c'est de cuisiner avec des produits frais et de qualité, et qu'on n'a pas toujours envie de se lever aux aurores et de parcourir des dizaines d'étals du marché pour cela.\n\nC'est donc très simple : vous choisissez vos produits le soir, et le matin nous allons nous-mêmes au marché, achetons tout le nécessaire et livrons directement à votre porte.",
+      "section_sub": "Nous savons quel plaisir c'est de cuisiner avec des produits frais et de qualité, et qu'on n'a pas toujours envie de se lever aux aurores et de parcourir des dizaines d'étals du marché pour cela.\n\nC'est donc très simple : vous choisissez vos produits le soir, et nous les livrons directement à votre porte le lendemain matin.",
       "tile1_img_alt": "Acheteur personnel sélectionnant les produits dans des paniers tressés",
       "tile1_badge_time": "5h00 • À l'aube",
       "tile1_tag": "Qualité sélectionnée à la main",

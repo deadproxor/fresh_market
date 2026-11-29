@@ -93,10 +93,10 @@ body:lang(km) {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: var(--c-surface-glass);
+  background: var(--c-bg-subtle);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: 0px solid var(--c-border);
   padding-top: calc(14px + var(--safe-top));
   padding-bottom: 14px;
   transition: border-color 0.2s ease, background 0.2s ease;
@@ -206,7 +206,7 @@ body:lang(km) {
    ========================================================================== */
 .section-hero {
   background-color: var(--c-bg-subtle);
-  padding-top: clamp(36px, 5.5vw, 68px);
+  padding-top: clamp(36px, 5.5vw, 40px);
   padding-bottom: clamp(48px, 6vw, 84px);
   position: relative;
 }
@@ -307,8 +307,6 @@ body:lang(km) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  padding-top: 26px;
-  border-top: 1px solid var(--c-border);
   max-width: 600px;
 }
 
@@ -335,9 +333,11 @@ body:lang(km) {
 
 .hero-image-frame {
   position: relative;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+  margin-right: calc(-1 * var(--canvas-padding) - max(0px, (100vw - var(--canvas-max-width)) / 2));
   overflow: hidden;
   border: 1px solid var(--c-border);
+  border-right: none;
   box-shadow: 0 24px 56px -12px rgba(20, 31, 25, 0.15), 0 6px 18px -2px rgba(20, 31, 25, 0.06);
   height: clamp(560px, 72vh, 760px);
   background: var(--c-surface);
@@ -1372,6 +1372,9 @@ body:lang(km) {
 
   .hero-image-frame {
     height: clamp(320px, 46vh, 460px);
+    border-radius: var(--radius-xl);
+    margin-right: 0;
+    border-right: 1px solid var(--c-border);
   }
 
   .hero-actions {
