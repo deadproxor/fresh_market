@@ -910,12 +910,66 @@ CREATE TABLE IF NOT EXISTS products (
 4. Скопируйте выданные Google **Client ID** и **Client Secret** и вставьте их в настройки провайдера Google в панели Supabase.
 5. Нажмите **Save**.
 
-#### 2. Facebook Login
-1. В Supabase перейдите в **Authentication** → **Providers** → **Facebook** и включите его (**Enabled**).
-2. Скопируйте **Callback URL (for OAuth)**.
-3. В **[Meta for Developers](https://developers.facebook.com/)** создайте приложение, добавьте продукт **Facebook Login**.
-4. Вставьте Callback URL в поле **Valid OAuth Redirect URIs**.
-5. Скопируйте **App ID** и **App Secret** в настройки Supabase и нажмите **Save**.
+#### 2. Facebook Login (Meta for Developers — актуальный интерфейс Use Cases)
+
+##### Шаг 1. Получение Callback URL в Supabase Dashboard
+1. В **[Supabase Dashboard](https://supabase.com/dashboard/project/qifazsptdgcskrchfocc)** перейдите в **Authentication** → **Providers** → **Facebook**.
+2. Скопируйте значение поля **Callback URL (for OAuth)**:
+   ```text
+   https://qifazsptdgcskrchfocc.supabase.co/auth/v1/callback
+   ```
+
+##### Шаг 2. Создание приложения в Meta for Developers
+1. Перейдите в **[Meta for Developers](https://developers.facebook.com/)** → **My Apps (Мои приложения)** → **Create App (Создать приложение)**.
+2. **Use cases (Сценарии использования):** выберите **«Authenticate and request data from users with Facebook Login»** (*Аутентификация и запрос данных у пользователей с помощью Входа через Facebook*) и нажмите **Next**.
+3. **Business portfolio (Бизнес-портфолио):** выберите **«I don't want to connect a business portfolio yet»** (или существующий Business Manager) и нажмите **Next**.
+4. **App details (Сведения о приложении):**
+   * **App name:** `Riper`
+   * **App contact email:** ваш рабочий email.
+   * Нажмите **Next** → **Create App** и подтвердите пароль.
+
+##### Шаг 3. Включение разрешения `email` и настройка OAuth Redirect URI
+> ⚠️ **Критически важно:** В актуальном дашборде Meta по умолчанию активно только разрешение `public_profile`. Без явного добавления `email` Supabase Auth вернёт ошибку `Error getting user email from external provider`.
+
+1. В левом меню Meta App Dashboard откройте **Use cases (Сценарии использования)**.
+2. Напротив **«Authenticate and request data from users with Facebook Login»** нажмите **Customize (Настроить)**.
+3. В разделе **Permissions (Разрешения)** убедитесь, что `public_profile` имеет статус **Added**, найдите строку **`email`** и нажмите **+ Add (Добавить)** (статус должен измениться на **Added**).
+4. В левом подменю внутри *Customize* (под *Facebook Login*) откройте **Settings (Настройки)**:
+   * **Client OAuth login:** `Yes`
+   * **Web OAuth login:** `Yes`
+   * **Enforce HTTPS:** `Yes`
+   * **Valid OAuth Redirect URIs (Действительные URI перенаправления OAuth):** вставьте **Callback URL из Supabase**:
+     ```text
+     https://qifazsptdgcskrchfocc.supabase.co/auth/v1/callback
+     ```
+     *(Сюда указывается строго адрес `/auth/v1/callback` проекта Supabase, а не адрес `shop.html`. Возврат покупателя на витрину `shop.html` выполняет сам Supabase по белому списку `URL Configuration → Redirect URLs`).*
+5. Нажмите **Save changes (Сохранить изменения)**.
+
+##### Шаг 4. Обязательные поля в App settings → Basic (для публикации в Live)
+1. В левом меню Meta App Dashboard перейдите в **App settings (Настройки приложения)** → **Basic (Основные)**.
+2. Скопируйте **App ID** и **App Secret** (нажав **Show**).
+3. Заполните поля, обязательные для перевода приложения в публичный режим **Live**:
+   * **App Domains (Домены приложений):**
+     * `qifazsptdgcskrchfocc.supabase.co`
+     * боевой домен витрины (например, `your-domain.com`, без `https://`).
+   * **Privacy Policy URL (URL политики конфиденциальности):** `https://<ваш-домен>/privacy-geodata.html`
+   * **Terms of Service URL (URL условий использования):** `https://<ваш-домен>/privacy-geodata.html`
+   * **User Data Deletion (Удаление данных пользователя):** выберите в списке **Data Deletion Instructions URL** и укажите `https://<ваш-домен>/privacy-geodata.html` (раздел 6 страницы описывает порядок удаления данных по запросу).
+   * **Category (Категория):** `Shopping` (Покупки) или `Food & Drink` (Еда и напитки).
+4. В самом низу страницы нажмите **+ Add Platform (Добавить платформу)** → **Website (Веб-сайт)** → укажите **Site URL:** `https://<ваш-домен>/shop.html`.
+5. Нажмите **Save changes**.
+
+##### Шаг 5. Сохранение ключей в Supabase и перевод в Live Mode
+1. Вернитесь в **Supabase Dashboard** → **Authentication** → **Providers** → **Facebook**.
+2. Включите **Enable Sign in with Facebook** (`ON`), вставьте **App ID** в поле **Facebook client ID**, **App Secret** — в поле **Facebook secret** и нажмите **Save**.
+3. В верхней панели Meta App Dashboard переключите тумблер **App Mode** из **Development** в **Live** *(в режиме `Development` вход работает только для администратора приложения и добавленных в `App roles → Roles` тестировщиков)*.
+
+##### Шаг 6. Диагностика частых ошибок (Troubleshooting)
+| Ошибка | Причина | Решение |
+| :--- | :--- | :--- |
+| `Error getting user email from external provider` | В Meta App не добавлено разрешение `email`, либо аккаунт Facebook зарегистрирован только на телефон без email. | В Meta Dashboard откройте **Use cases → Customize → Permissions** и нажмите **+ Add** напротив `email`. |
+| `URL Blocked: This redirect failed because the redirect URI is not whitelisted` | В `Valid OAuth Redirect URIs` указан адрес витрины вместо адреса Supabase или допущена опечатка. | В поле **Valid OAuth Redirect URIs** должен быть строго `https://qifazsptdgcskrchfocc.supabase.co/auth/v1/callback`. |
+| `App not active / Приложение не настроено` у покупателей | Приложение в Meta находится в режиме **Development**. | Заполнить `Privacy Policy URL` и `Data Deletion Instructions URL` в **App settings → Basic** и переключить **App Mode** в **Live**. |
 
 ---
 

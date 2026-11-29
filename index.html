@@ -8,7 +8,8 @@
   <title>Riper — Morning Market Concierge Delivery</title>
   <meta name="description"
     content="Personal morning shopper for dawn market produce. Direct paper vendor receipts, 10% flat fee, delivery before noon in insulated cooler packs." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.cloudinary.com https://res.cloudinary.com https://*.supabase.co https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr https://unpkg.com https://*.googleusercontent.com https://*.fbcdn.net https://*.facebook.com; connect-src 'self' https://nominatim.openstreetmap.org https://router.project-osrm.org https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.cloudinary.com https://res.cloudinary.com https://*.supabase.co https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr https://unpkg.com https://*.googleusercontent.com https://*.fbcdn.net https://*.facebook.com; connect-src 'self' https://nominatim.openstreetmap.org https://router.project-osrm.org https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
 
   <!-- PWA & Mobile settings -->
   <link rel="manifest" href="manifest-shop.json" />
@@ -27,16 +28,16 @@
     rel="stylesheet" />
 
   <!-- Dedicated Stylesheets -->
-  <link rel="stylesheet" href="css/components.css?v=1.5.59" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.59" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.60" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.60" />
 
   <!-- Leaflet Interactive Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/shared/branding.js?v=1.5.59"></script>
-  <script src="js/shared/i18n.js?v=1.5.59"></script>
+  <script src="js/shared/branding.js?v=1.5.60"></script>
+  <script src="js/shared/i18n.js?v=1.5.60"></script>
 </head>
 
 <body class="landing-body">
@@ -52,7 +53,8 @@
       <!-- Live Telemetry Pill -->
       <div class="header-telemetry-pill">
         <span class="status-pulse-dot"></span>
-        <span class="telemetry-label" data-i18n-html="landing.header.telemetry_label_html">Next Market Run: <strong>5&nbsp;AM</strong></span>
+        <span class="telemetry-label" data-i18n-html="landing.header.telemetry_label_html">Next Market Run:
+          <strong>5&nbsp;AM</strong></span>
         <span class="telemetry-sep">•</span>
         <span class="telemetry-sub" data-i18n="landing.header.telemetry_sub">Cutoff 11&nbsp;PM tonight</span>
       </div>
@@ -82,14 +84,18 @@
 
         <!-- Left: Monumental Copy & Direct Action -->
         <div class="hero-content col-7 col-lg-12">
-          <div class="hero-badge">
+          <!--div class="hero-badge">
             <span class="badge-dot"></span>
             <span data-i18n="landing.hero.badge">Dawn Market Concierge • Daily Run</span>
-          </div>
+          </div-->
 
           <h1 class="hero-title" data-i18n="landing.hero.title">
-            From the morning market to your door before noon.
+            From the morning market — straight to your door
           </h1>
+
+          <p class="section-sub" data-i18n="landing.hero.section_sub" style="white-space: pre-line;">We know how rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake up at dawn and walk through dozens of market stalls for it.
+
+So we keep it simple: you choose your groceries in the evening, and in the morning we head to the market ourselves, buy everything you need, and deliver it straight to your door.</p>
 
           <div class="hero-actions">
             <a href="shop.html" class="btn-hero-primary">
@@ -105,7 +111,7 @@
           <!-- 3 Value Pillars -->
           <div class="hero-metrics-bar">
             <div class="metric-item">
-              <div class="metric-val" data-i18n="landing.hero.metric1_val">11&nbsp;PM</div>
+              <div class="metric-val" data-i18n="landing.hero.metric1_val">by 11&nbsp;PM</div>
               <div class="metric-lbl" data-i18n="landing.hero.metric1_lbl">Nightly order cutoff</div>
             </div>
             <div class="metric-item">
@@ -123,8 +129,8 @@
         <div class="hero-visual col-5 col-lg-12">
           <div class="hero-image-frame">
             <img src="assets/landing/terminal-harvest.jpg"
-              alt="Dawn market harvest counter with fresh greens and peppers"
-              data-i18n-alt="landing.hero.photo_alt" class="hero-photo" loading="eager" />
+              alt="Dawn market harvest counter with fresh greens and peppers" data-i18n-alt="landing.hero.photo_alt"
+              class="hero-photo" loading="eager" />
           </div>
 
           <!-- Interactive Receipt Calculator Card (Hidden for now) -->
@@ -205,9 +211,9 @@
           <div class="section-head-wide">
             <div class="section-tag" data-i18n="landing.bento.section_tag">Logistics & Standards</div>
             <h2 class="section-heading" data-i18n="landing.bento.section_heading">How our morning concierge works.</h2>
-            <p class="section-sub" data-i18n="landing.bento.section_sub">
-              Traditional market quality without waking up at 5&nbsp;AM or negotiating stall by stall in the heat.
-            </p>
+            <p class="section-sub" data-i18n="landing.bento.section_sub" style="white-space: pre-line; display: none;">We know how rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake up at dawn and walk through dozens of market stalls for it.
+
+So we keep it simple: you choose your groceries in the evening, and in the morning we head to the market ourselves, buy everything you need, and deliver it straight to your door.</p>
           </div>
 
           <div class="bento-grid-wide grid-12">
@@ -225,7 +231,8 @@
                 <div class="tile-tag" data-i18n="landing.bento.tile1_tag">Handpicked Quality</div>
                 <h3 class="tile-title" data-i18n="landing.bento.tile1_title">Personal selection across all stalls.</h3>
                 <p class="tile-desc" data-i18n="landing.bento.tile1_desc">
-                  Our buyer personally selects every item across all categories — meat, poultry, seafood, vegetables, and
+                  Our buyer personally selects every item across all categories — meat, poultry, seafood, vegetables,
+                  and
                   fruit. We purchase only verified, top-quality goods directly from market vendors.
                 </p>
                 <div class="tile-features">
@@ -244,7 +251,8 @@
             <!-- Bento 2: Cold Chain & Eco Packing -->
             <div class="bento-tile bento-coldchain col-3 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile2_tag">Eco-Packaging & Thermal Care</div>
-              <h3 class="tile-title" data-i18n="landing.bento.tile2_title">Insulated boxes & biodegradable materials.</h3>
+              <h3 class="tile-title" data-i18n="landing.bento.tile2_title">Insulated boxes & biodegradable materials.
+              </h3>
               <p class="tile-desc" data-i18n="landing.bento.tile2_desc">
                 Every order travels in an insulated cooler box packed in breathable kraft paper and certified
                 biodegradable packaging. Food stays cold and fresh without single-use plastic.
@@ -259,7 +267,8 @@
             <!-- Bento 3: 10% Flat Model -->
             <div class="bento-tile bento-math col-3 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile3_tag">Honest Economics</div>
-              <h3 class="tile-title" data-i18n="landing.bento.tile3_title">10% flat fee. Direct support for local vendors.</h3>
+              <h3 class="tile-title" data-i18n="landing.bento.tile3_title">10% flat fee. Direct support for local
+                vendors.</h3>
               <p class="tile-desc" data-i18n="landing.bento.tile3_desc">
                 We buy directly from market sellers at their own stall prices, bringing consistent revenue to local
                 family stalls. You receive the original handwritten paper receipt — our sole charge is the transparent
@@ -291,7 +300,8 @@
           <div class="map-details-pane col-5 col-lg-12">
             <div class="map-pane-header">
               <div class="tile-tag" data-i18n="landing.zones.tag">Logistics & Coverage</div>
-              <h3 class="tile-title map-pane-title" data-i18n="landing.zones.title">Three fixed radius tiers. One morning arrival.</h3>
+              <h3 class="tile-title map-pane-title" data-i18n="landing.zones.title">Three fixed radius tiers. One
+                morning arrival.</h3>
               <p class="tile-desc map-pane-desc" data-i18n="landing.zones.desc">
                 Transparent courier dispatch with zero markups on distance. 100% of the delivery fee is handed directly
                 to your morning driver.
@@ -326,7 +336,8 @@
                   <div class="zir-title-row">
                     <span class="zir-name" data-i18n="landing.zones.zone1_name">Zone 1: Center</span>
                   </div>
-                  <div class="zir-desc" data-i18n="landing.zones.zone1_desc">Town center and immediate central neighborhoods (up to 1 km).</div>
+                  <div class="zir-desc" data-i18n="landing.zones.zone1_desc">Town center and immediate central
+                    neighborhoods (up to 1 km).</div>
                 </div>
               </div>
 
@@ -340,7 +351,8 @@
                   <div class="zir-title-row">
                     <span class="zir-name" data-i18n="landing.zones.zone2_name">Zone 2: Mid Districts</span>
                   </div>
-                  <div class="zir-desc" data-i18n="landing.zones.zone2_desc">Inner residential areas and adjacent city districts (1 to 3 km).</div>
+                  <div class="zir-desc" data-i18n="landing.zones.zone2_desc">Inner residential areas and adjacent city
+                    districts (1 to 3 km).</div>
                 </div>
               </div>
 
@@ -354,7 +366,8 @@
                   <div class="zir-title-row">
                     <span class="zir-name" data-i18n="landing.zones.zone3_name">Zone 3: Outskirts</span>
                   </div>
-                  <div class="zir-desc" data-i18n="landing.zones.zone3_desc">Outer residential areas, villas, and perimeter districts (3 to 6 km).</div>
+                  <div class="zir-desc" data-i18n="landing.zones.zone3_desc">Outer residential areas, villas, and
+                    perimeter districts (3 to 6 km).</div>
                 </div>
               </div>
 
@@ -363,7 +376,8 @@
             <!-- Courier Guarantee Footer -->
             <div class="map-pane-footnote">
               <span class="footnote-live-dot"></span>
-              <span data-i18n="landing.zones.footnote">100% of zone delivery fee goes directly to the courier • Zero platform surcharge</span>
+              <span data-i18n="landing.zones.footnote">100% of zone delivery fee goes directly to the courier • Zero
+                platform surcharge</span>
             </div>
           </div>
 
@@ -395,7 +409,8 @@
             <div class="showcase-img-wrap">
               <img
                 src="https://res.cloudinary.com/xzoeawbu/image/upload/v1790760589/FreshMarket/rmb5tqn9wx0g6ua7umkw.jpg"
-                alt="Fresh Ginger root" data-i18n-alt="landing.showcase.item1_alt" class="showcase-img" loading="lazy" />
+                alt="Fresh Ginger root" data-i18n-alt="landing.showcase.item1_alt" class="showcase-img"
+                loading="lazy" />
               <div class="showcase-price-tag">$1.50 <span class="khr">~6,000 ៛</span></div>
             </div>
             <div class="showcase-info">
@@ -410,7 +425,8 @@
             <div class="showcase-img-wrap">
               <img
                 src="https://res.cloudinary.com/xzoeawbu/image/upload/v1790946564/FreshMarket/clhu6sjvxvy3louc6flk.jpg"
-                alt="Thai round eggplant" data-i18n-alt="landing.showcase.item2_alt" class="showcase-img" loading="lazy" />
+                alt="Thai round eggplant" data-i18n-alt="landing.showcase.item2_alt" class="showcase-img"
+                loading="lazy" />
               <div class="showcase-price-tag">$1.00 <span class="khr">~4,000 ៛</span></div>
             </div>
             <div class="showcase-info">
@@ -425,7 +441,8 @@
             <div class="showcase-img-wrap">
               <img
                 src="https://res.cloudinary.com/xzoeawbu/image/upload/v1790986536/FreshMarket/hjtibffxgkb4jqg5yplq.jpg"
-                alt="Young green tamarind pods" data-i18n-alt="landing.showcase.item3_alt" class="showcase-img" loading="lazy" />
+                alt="Young green tamarind pods" data-i18n-alt="landing.showcase.item3_alt" class="showcase-img"
+                loading="lazy" />
               <div class="showcase-price-tag">$1.25 <span class="khr">~5,000 ៛</span></div>
             </div>
             <div class="showcase-info">
@@ -440,7 +457,8 @@
             <div class="showcase-img-wrap">
               <img
                 src="https://res.cloudinary.com/xzoeawbu/image/upload/v1790986604/FreshMarket/jfoqxhzrb9wspum7eewk.jpg"
-                alt="Fresh rabbitfish catch" data-i18n-alt="landing.showcase.item4_alt" class="showcase-img" loading="lazy" />
+                alt="Fresh rabbitfish catch" data-i18n-alt="landing.showcase.item4_alt" class="showcase-img"
+                loading="lazy" />
               <div class="showcase-price-tag">$4.50 <span class="khr">~18,000 ៛</span></div>
             </div>
             <div class="showcase-info">
@@ -558,21 +576,25 @@
 
       <div class="footer-bottom grid-12 grid-gap-md grid-items-center">
         <div class="footer-copy col-8 col-md-12">
-          <span data-brand-name>Riper</span> <span data-i18n="landing.footer.copy_headline">• Honest morning market produce delivered before noon.</span><br />
+          <span data-brand-name>Riper</span> <span data-i18n="landing.footer.copy_headline">• Honest morning market
+            produce delivered before noon.</span><br />
           <span style="font-size: 12px; color: var(--text-muted, #94a3b8); opacity: 0.85;">
-            <span data-i18n="landing.footer.copy_geo_note">Delivery routing and geocoding powered by OpenStreetMap &amp; OSRM servers. Personal details are never shared with third parties.</span>
-            <a href="privacy-geodata.html" style="color: var(--brand-emerald, #10b981); text-decoration: underline; margin-left: 4px;" data-i18n="cart.geodata_modal_link">Policy details →</a>
+            <span data-i18n="landing.footer.copy_geo_note">Delivery routing and geocoding powered by OpenStreetMap &amp;
+              OSRM servers. Personal details are never shared with third parties.</span>
+            <a href="privacy-geodata.html"
+              style="color: var(--brand-emerald, #10b981); text-decoration: underline; margin-left: 4px;"
+              data-i18n="cart.geodata_modal_link">Policy details →</a>
           </span>
         </div>
         <div class="footer-version col-4 col-md-12">
-          v1.5.59 • Ambient Living Leaflet Architecture
+          v1.5.60 • Ambient Living Leaflet Architecture
         </div>
       </div>
     </div>
   </footer>
 
   <!-- ================= INTERACTIVE CONTROLLER SCRIPT ================= -->
-  <script src="js/landing.js?v=1.5.59"></script>
+  <script src="js/landing.js?v=1.5.60"></script>
 </body>
 
 </html>

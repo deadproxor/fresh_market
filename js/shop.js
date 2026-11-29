@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.59';
+const SHOP_VERSION = '1.5.60';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -83,6 +83,7 @@ class ShopApp {
     this.cachedUserOrders = [];
     this.nightCutoffConfirmed = false;
     this.isHandlingOAuthCallback = false;
+    this.enableFacebookLogin = false;
     this._syncAuthCartPromise = null;
 
     // 0. Synchronous fast recovery of cached customer session and profile
@@ -149,6 +150,55 @@ class ShopApp {
         this.userProfile = JSON.parse(rawProfile);
       }
     } catch (_) {}
+  }
+
+  getActiveOAuthIdentity(user = this.currentUser) {
+    if (!user) {
+      return { provider: '', providerLabel: '', fullName: '', avatarUrl: '', email: '' };
+    }
+    const requestedProvider = (localStorage.getItem('freshmarket_last_oauth_provider') || '').trim().toLowerCase();
+    const identities = Array.isArray(user.identities) ? user.identities : [];
+    let activeIdentity = null;
+
+    if (requestedProvider && identities.length > 0) {
+      activeIdentity = identities.find((id) => String(id.provider || '').toLowerCase() === requestedProvider) || null;
+    }
+
+    if (!activeIdentity && identities.length > 0) {
+      activeIdentity = [...identities].sort((a, b) => {
+        const tA = Date.parse(a.last_sign_in_at || a.updated_at || a.created_at || 0) || 0;
+        const tB = Date.parse(b.last_sign_in_at || b.updated_at || b.created_at || 0) || 0;
+        return tB - tA;
+      })[0];
+    }
+
+    const rawProvider = String(
+      activeIdentity?.provider ||
+      requestedProvider ||
+      user.app_metadata?.provider ||
+      ''
+    ).toLowerCase();
+
+    const providerLabel = rawProvider === 'facebook'
+      ? 'Facebook'
+      : rawProvider === 'google'
+        ? 'Google'
+        : (rawProvider ? rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1) : '');
+
+    const idData = activeIdentity?.identity_data || {};
+    const metaData = user.user_metadata || {};
+
+    const fullName = idData.full_name || idData.name || metaData.full_name || metaData.name || '';
+    const avatarUrl = idData.avatar_url || idData.picture || metaData.avatar_url || metaData.picture || '';
+    const email = idData.email || user.email || metaData.email || '';
+
+    return {
+      provider: rawProvider,
+      providerLabel,
+      fullName,
+      avatarUrl,
+      email
+    };
   }
 
   getKhrRate() {
@@ -383,6 +433,7 @@ class ShopApp {
       });
       const rawHash = (url.hash || '').replace(/^#/, '');
       if (
+        rawHash === '_=_' ||
         rawHash.includes('access_token=') ||
         rawHash.includes('refresh_token=') ||
         rawHash.includes('error=') ||
@@ -476,6 +527,9 @@ class ShopApp {
           errorCode: oauthParams.errorCode,
           errorDescription: decodedErr
         });
+        try {
+          localStorage.removeItem('freshmarket_last_oauth_provider');
+        } catch (_) {}
         this.cleanOAuthUrlParams();
         this.showToast(
           this.t('toasts.auth_failed', '⚠️ Ошибка авторизации: {error}', { error: decodedErr })
@@ -511,6 +565,9 @@ class ShopApp {
       if (authError || !authSession?.user) {
         const errDetail = authError?.message || 'Не удалось установить сессию';
         console.error(this.logPrefix, 'OAuth session exchange failed:', authError);
+        try {
+          localStorage.removeItem('freshmarket_last_oauth_provider');
+        } catch (_) {}
         this.showToast(
           this.t('toasts.auth_failed', '⚠️ Ошибка авторизации: {error}', { error: errDetail })
         );
@@ -527,11 +584,11 @@ class ShopApp {
       await this.loadUserProfileAndSyncCart();
       this.switchView('profile');
 
+      const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
       const userName =
+        oauthIdentity.fullName ||
         this.userProfile?.full_name ||
-        this.currentUser.user_metadata?.full_name ||
-        this.currentUser.user_metadata?.name ||
-        this.currentUser.email ||
+        oauthIdentity.email ||
         '';
       const baseWelcome = this.t('toasts.auth_success', '👋 Добро пожаловать!');
       const welcomeText = userName ? `${baseWelcome.replace(/!$/, '')}, ${userName}!` : baseWelcome;
@@ -609,13 +666,15 @@ class ShopApp {
         return;
       }
 
+      const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
+
       if (!profile) {
         const nowIso = new Date().toISOString();
         const newProfile = {
           id: this.currentUser.id,
-          email: this.currentUser.email || '',
-          full_name: this.currentUser.user_metadata?.full_name || this.currentUser.user_metadata?.name || '',
-          avatar_url: this.currentUser.user_metadata?.avatar_url || this.currentUser.user_metadata?.picture || '',
+          email: oauthIdentity.email || this.currentUser.email || '',
+          full_name: oauthIdentity.fullName || '',
+          avatar_url: oauthIdentity.avatarUrl || '',
           messenger: localStorage.getItem('freshmarket_customer_messenger') || 'telegram',
           phone: localStorage.getItem('freshmarket_customer_phone') || '',
           address: localStorage.getItem('freshmarket_customer_address') || '',
@@ -636,12 +695,17 @@ class ShopApp {
       }
 
       this.userProfile = profile;
-      if (!profile.avatar_url) {
-        const oauthAvatar = this.currentUser.user_metadata?.avatar_url || this.currentUser.user_metadata?.picture;
-        if (oauthAvatar) {
-          profile.avatar_url = oauthAvatar;
-          this.updateProfileField({ avatar_url: oauthAvatar });
-        }
+      const profilePatch = {};
+      if (oauthIdentity.avatarUrl && oauthIdentity.avatarUrl !== profile.avatar_url) {
+        profile.avatar_url = oauthIdentity.avatarUrl;
+        profilePatch.avatar_url = oauthIdentity.avatarUrl;
+      }
+      if (oauthIdentity.fullName && oauthIdentity.fullName !== profile.full_name) {
+        profile.full_name = oauthIdentity.fullName;
+        profilePatch.full_name = oauthIdentity.fullName;
+      }
+      if (Object.keys(profilePatch).length > 0) {
+        this.updateProfileField(profilePatch);
       }
       localStorage.setItem('freshmarket_user_profile', JSON.stringify(profile));
 
@@ -4735,9 +4799,19 @@ class ShopApp {
     const activeLangBadge = langBadges[currentLang] || '🇷🇺 RU';
 
     const isAuthenticated = !!this.currentUser;
-    const userName = isAuthenticated ? (this.userProfile?.full_name || this.currentUser.user_metadata?.full_name || this.currentUser.user_metadata?.name || this.currentUser.email || defaultCustomer) : defaultCustomer;
-    const userEmail = isAuthenticated ? (this.userProfile?.email || this.currentUser.email || '') : '';
-    const userAvatarUrl = isAuthenticated ? (this.userProfile?.avatar_url || this.currentUser.user_metadata?.avatar_url || this.currentUser.user_metadata?.picture || '') : '';
+    const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
+    const userName = isAuthenticated
+      ? (oauthIdentity.fullName || this.userProfile?.full_name || oauthIdentity.email || defaultCustomer)
+      : defaultCustomer;
+    const userEmail = isAuthenticated
+      ? (oauthIdentity.email || this.userProfile?.email || '')
+      : '';
+    const userAvatarUrl = isAuthenticated
+      ? (oauthIdentity.avatarUrl || this.userProfile?.avatar_url || '')
+      : '';
+    const providerBadgeHtml = (isAuthenticated && oauthIdentity.providerLabel)
+      ? `<span class="badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: ${oauthIdentity.provider === 'facebook' ? 'rgba(24, 119, 242, 0.12)' : 'rgba(15, 23, 42, 0.07)'}; color: ${oauthIdentity.provider === 'facebook' ? '#1877F2' : 'var(--text-secondary)'}; font-weight: 700;">${this.escapeHtml(oauthIdentity.providerLabel)}</span>`
+      : '';
 
     const profilePresetKey = this.resolveAddressPresetKey(addressName);
     const effectiveProfilePreset = profilePresetKey || 'home';
@@ -4760,6 +4834,7 @@ class ShopApp {
               <span>${accountTitle}</span>
             </div>
             <div class="settings-section-header-right">
+              ${providerBadgeHtml}
               <span class="badge ${isAuthenticated ? 'badge-success' : 'badge-gray'}">${isAuthenticated ? statusOnline : statusGuest}</span>
               <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -4786,10 +4861,10 @@ class ShopApp {
               <div class="auth-intro-text" style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 4px;">
                 ${loginIntroText}
               </div>
-              <button type="button" class="btn-auth-provider btn-auth-google" id="btnLoginGoogle" style="width: 100%; margin-bottom: 8px;">
+              <button type="button" class="btn-auth-provider btn-auth-google" id="btnLoginGoogle" style="width: 100%; margin-bottom: ${this.enableFacebookLogin ? '8px' : '0'};">
                 ${googleBtnText}
               </button>
-              <button type="button" class="btn-auth-provider btn-auth-facebook" id="btnLoginFacebook" style="width: 100%;">
+              <button type="button" class="btn-auth-provider btn-auth-facebook" id="btnLoginFacebook" style="width: 100%;${this.enableFacebookLogin ? '' : ' display: none;'}" ${this.enableFacebookLogin ? '' : 'disabled aria-hidden="true"'}>
                 ${fbBtnText}
               </button>
             `}
@@ -5184,6 +5259,9 @@ class ShopApp {
     // OAuth Login click handlers
     document.getElementById('btnLoginGoogle')?.addEventListener('click', async () => {
       if (this.sb) {
+        try {
+          localStorage.setItem('freshmarket_last_oauth_provider', 'google');
+        } catch (_) {}
         const redirectTo = window.location.origin + window.location.pathname;
         const { error } = await this.sb.auth.signInWithOAuth({
           provider: 'google',
@@ -5208,12 +5286,17 @@ class ShopApp {
     });
 
     document.getElementById('btnLoginFacebook')?.addEventListener('click', async () => {
+      if (!this.enableFacebookLogin) return;
       if (this.sb) {
+        try {
+          localStorage.setItem('freshmarket_last_oauth_provider', 'facebook');
+        } catch (_) {}
         const redirectTo = window.location.origin + window.location.pathname;
         const { error } = await this.sb.auth.signInWithOAuth({
           provider: 'facebook',
           options: {
-            redirectTo
+            redirectTo,
+            scopes: 'public_profile,email'
           }
         });
         if (error) {
@@ -5248,6 +5331,7 @@ class ShopApp {
     // 2. Clear all customer personal data, session tokens and order history from localStorage
     const customerKeysToRemove = [
       'freshmarket_customer_auth',
+      'freshmarket_last_oauth_provider',
       'freshmarket_user_profile',
       'freshmarket_cart_synced_user',
       'freshmarket_customer_phone',
@@ -5650,8 +5734,9 @@ class ShopApp {
     // 3. Header Avatar / Profile Button
     if (this.headerAvatarBtn) {
       if (isAuth) {
-        const avatarUrl = this.userProfile?.avatar_url || this.currentUser?.user_metadata?.avatar_url || this.currentUser?.user_metadata?.picture || '';
-        const userName = this.userProfile?.full_name || this.currentUser?.user_metadata?.full_name || this.currentUser?.email || '';
+        const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
+        const avatarUrl = oauthIdentity.avatarUrl || this.userProfile?.avatar_url || '';
+        const userName = oauthIdentity.fullName || this.userProfile?.full_name || oauthIdentity.email || '';
         const initial = userName ? userName.charAt(0).toUpperCase() : '👤';
 
         if (avatarUrl) {

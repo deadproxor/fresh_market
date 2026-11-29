@@ -245,6 +245,9 @@
         const translated = this.t(key);
         if (translated && translated !== key) {
           el.textContent = translated;
+          if (translated.includes('\n')) {
+            el.style.whiteSpace = 'pre-line';
+          }
         }
       });
 
