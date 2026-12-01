@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.62';
+const APP_VERSION = '1.5.63';
 window.APP_VERSION = APP_VERSION;
 
 function getBrandLogPrefix(scope = '') {
@@ -4265,22 +4265,39 @@ class App {
       );
     }
 
+    const isMissingPhoto = (p) => !(p && p.img_url && String(p.img_url).trim());
+    const isMissingPrice = (p) => {
+      if (!p || p.price === null || p.price === undefined || p.price === '') return true;
+      const num = Number(p.price);
+      return !Number.isFinite(num) || num <= 0;
+    };
+
     const totalAllInScope = list.length;
     const totalHiddenInScope = list.filter((p) => p.is_visible === false).length;
     const totalVisibleInScope = totalAllInScope - totalHiddenInScope;
+    const totalNoPhotoInScope = list.filter(isMissingPhoto).length;
+    const totalNoPriceInScope = list.filter(isMissingPrice).length;
 
     const visCountAllEl = document.getElementById('visCountAll');
     const visCountVisibleEl = document.getElementById('visCountVisible');
     const visCountHiddenEl = document.getElementById('visCountHidden');
+    const visCountNoPhotoEl = document.getElementById('visCountNoPhoto');
+    const visCountNoPriceEl = document.getElementById('visCountNoPrice');
     if (visCountAllEl) visCountAllEl.textContent = String(totalAllInScope);
     if (visCountVisibleEl) visCountVisibleEl.textContent = String(totalVisibleInScope);
     if (visCountHiddenEl) visCountHiddenEl.textContent = String(totalHiddenInScope);
+    if (visCountNoPhotoEl) visCountNoPhotoEl.textContent = String(totalNoPhotoInScope);
+    if (visCountNoPriceEl) visCountNoPriceEl.textContent = String(totalNoPriceInScope);
 
-    // Filter by Visibility (all / visible / hidden)
+    // Filter by Visibility & Completeness (all / visible / hidden / no_photo / no_price)
     if (this.visibilityFilter === 'visible') {
       list = list.filter((p) => p.is_visible !== false);
     } else if (this.visibilityFilter === 'hidden') {
       list = list.filter((p) => p.is_visible === false);
+    } else if (this.visibilityFilter === 'no_photo') {
+      list = list.filter(isMissingPhoto);
+    } else if (this.visibilityFilter === 'no_price') {
+      list = list.filter(isMissingPrice);
     }
 
     // Sort alphabetically according to the active UI language
