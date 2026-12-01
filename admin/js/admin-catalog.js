@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.61';
+const APP_VERSION = '1.5.62';
 window.APP_VERSION = APP_VERSION;
 
 function getBrandLogPrefix(scope = '') {

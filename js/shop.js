@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.61';
+const SHOP_VERSION = '1.5.62';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -152,10 +152,70 @@ class ShopApp {
     } catch (_) {}
   }
 
+  parseCustomerAuthIdentifier(rawInput) {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed) {
+      return { isValid: false, type: '', authEmail: '', displayIdentity: '', normalizedPhone: '' };
+    }
+
+    // 1. Email address
+    if (trimmed.includes('@')) {
+      const emailLower = trimmed.toLowerCase();
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
+      return {
+        isValid: emailValid,
+        type: 'email',
+        authEmail: emailLower,
+        displayIdentity: emailLower,
+        normalizedPhone: ''
+      };
+    }
+
+    // 2. Phone number (supports +855..., 855..., or local 012...)
+    let digits = trimmed.replace(/\D/g, '');
+    if (digits.startsWith('00') && digits.length > 9) {
+      digits = digits.slice(2);
+    } else if (digits.startsWith('0') && digits.length >= 8 && digits.length <= 10) {
+      digits = '855' + digits.slice(1);
+    }
+
+    if (digits.length < 7 || digits.length > 15) {
+      return { isValid: false, type: 'phone', authEmail: '', displayIdentity: '', normalizedPhone: '' };
+    }
+
+    const normalizedPhone = '+' + digits;
+    const authEmail = `tel.${digits}@phone.riper.app`;
+    return {
+      isValid: true,
+      type: 'phone',
+      authEmail,
+      displayIdentity: normalizedPhone,
+      normalizedPhone
+    };
+  }
+
   getActiveOAuthIdentity(user = this.currentUser) {
     if (!user) {
-      return { provider: '', providerLabel: '', fullName: '', avatarUrl: '', email: '' };
+      return { provider: '', providerLabel: '', fullName: '', avatarUrl: '', email: '', phone: '' };
     }
+    const rawUserEmail = String(user.email || '').trim().toLowerCase();
+    const metaData = user.user_metadata || {};
+    const isSyntheticPhone = rawUserEmail.endsWith('@phone.riper.app') || metaData.auth_type === 'phone';
+
+    if (isSyntheticPhone) {
+      const extractedDigits = rawUserEmail.replace(/^tel\.|@phone\.riper\.app$/g, '').replace(/\D/g, '');
+      const phoneDisplay = metaData.phone || (extractedDigits ? `+${extractedDigits}` : rawUserEmail);
+      const fullName = metaData.full_name || metaData.name || '';
+      return {
+        provider: 'phone',
+        providerLabel: 'Phone',
+        fullName,
+        avatarUrl: metaData.avatar_url || '',
+        email: phoneDisplay,
+        phone: phoneDisplay
+      };
+    }
+
     const requestedProvider = (localStorage.getItem('freshmarket_last_oauth_provider') || '').trim().toLowerCase();
     const identities = Array.isArray(user.identities) ? user.identities : [];
     let activeIdentity = null;
@@ -183,10 +243,11 @@ class ShopApp {
       ? 'Facebook'
       : rawProvider === 'google'
         ? 'Google'
-        : (rawProvider ? rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1) : '');
+        : rawProvider === 'email'
+          ? 'Email'
+          : (rawProvider ? rawProvider.charAt(0).toUpperCase() + rawProvider.slice(1) : '');
 
     const idData = activeIdentity?.identity_data || {};
-    const metaData = user.user_metadata || {};
 
     const fullName = idData.full_name || idData.name || metaData.full_name || metaData.name || '';
     const avatarUrl = idData.avatar_url || idData.picture || metaData.avatar_url || metaData.picture || '';
@@ -197,7 +258,8 @@ class ShopApp {
       providerLabel,
       fullName,
       avatarUrl,
-      email
+      email,
+      phone: metaData.phone || ''
     };
   }
 
@@ -667,6 +729,10 @@ class ShopApp {
       }
 
       const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
+      const initialPhone = localStorage.getItem('freshmarket_customer_phone') || oauthIdentity.phone || '';
+      if (oauthIdentity.phone && !localStorage.getItem('freshmarket_customer_phone')) {
+        localStorage.setItem('freshmarket_customer_phone', oauthIdentity.phone);
+      }
 
       if (!profile) {
         const nowIso = new Date().toISOString();
@@ -676,7 +742,7 @@ class ShopApp {
           full_name: oauthIdentity.fullName || '',
           avatar_url: oauthIdentity.avatarUrl || '',
           messenger: localStorage.getItem('freshmarket_customer_messenger') || 'telegram',
-          phone: localStorage.getItem('freshmarket_customer_phone') || '',
+          phone: initialPhone,
           address: localStorage.getItem('freshmarket_customer_address') || '',
           preferred_lang: window.i18n?.currentLang || 'ru',
           onboarding_completed: localStorage.getItem('freshmarket_hide_onboarding') === 'true',
@@ -703,6 +769,10 @@ class ShopApp {
       if (oauthIdentity.fullName && oauthIdentity.fullName !== profile.full_name) {
         profile.full_name = oauthIdentity.fullName;
         profilePatch.full_name = oauthIdentity.fullName;
+      }
+      if (oauthIdentity.phone && !profile.phone) {
+        profile.phone = oauthIdentity.phone;
+        profilePatch.phone = oauthIdentity.phone;
       }
       if (Object.keys(profilePatch).length > 0) {
         this.updateProfileField(profilePatch);
@@ -4760,6 +4830,21 @@ class ShopApp {
     const loginIntroText = t('profile.login_intro', 'Войдите через Google или Facebook для связи с закупщиком и оформления заказов:');
     const googleBtnText = t('auth.btn_google', 'Войти через Google');
     const fbBtnText = t('auth.btn_facebook', 'Войти через Facebook');
+    const dividerOrText = t('auth.divider_or', 'или');
+    const tabLoginText = t('auth.tab_login', 'Вход');
+    const tabRegisterText = t('auth.tab_register', 'Регистрация');
+    const identifierLabelText = t('auth.identifier_label', 'Email или номер телефона');
+    const identifierPlaceholderText = t('auth.identifier_placeholder', 'name@mail.com или +855...');
+    const nameLabelText = t('auth.name_label', 'Ваше имя');
+    const namePlaceholderText = t('auth.name_placeholder', 'Как к вам обращаться');
+    const passwordLabelText = t('auth.password_label', 'Пароль');
+    const passwordPlaceholderText = t('auth.password_placeholder', 'Минимум 6 символов');
+    const btnSubmitLoginText = t('auth.btn_submit_login', 'Войти');
+    const btnSubmitRegisterText = t('auth.btn_submit_register', 'Создать аккаунт');
+    const btnEmailOtpText = t('auth.btn_email_otp', 'Забыли пароль? Войти по коду на Email');
+    const otpCodeLabelText = t('auth.otp_code_label', 'Код из письма (6 цифр)');
+    const btnVerifyOtpText = t('auth.btn_verify_otp', 'Подтвердить код');
+    const activeAuthMode = this.customerAuthMode === 'register' ? 'register' : 'login';
 
     const getPhoneLabelAndPlaceholder = (msgType) => {
       if (msgType === 'telegram') {
@@ -4867,6 +4952,60 @@ class ShopApp {
               <button type="button" class="btn-auth-provider btn-auth-facebook" id="btnLoginFacebook" style="width: 100%;${this.enableFacebookLogin ? '' : ' display: none;'}" ${this.enableFacebookLogin ? '' : 'disabled aria-hidden="true"'}>
                 ${fbBtnText}
               </button>
+
+              <div class="auth-divider">${this.escapeHtml(dividerOrText)}</div>
+
+              <div class="customer-auth-card">
+                <div class="segmented-tabs customer-auth-tabs" id="customerAuthModeTabs" role="tablist">
+                  <button type="button" class="tab-item ${activeAuthMode === 'login' ? 'active' : ''}" data-auth-mode="login" role="tab" aria-selected="${activeAuthMode === 'login' ? 'true' : 'false'}">
+                    ${this.escapeHtml(tabLoginText)}
+                  </button>
+                  <button type="button" class="tab-item ${activeAuthMode === 'register' ? 'active' : ''}" data-auth-mode="register" role="tab" aria-selected="${activeAuthMode === 'register' ? 'true' : 'false'}">
+                    ${this.escapeHtml(tabRegisterText)}
+                  </button>
+                </div>
+
+                <form id="customerAuthForm" class="customer-auth-form" novalidate>
+                  <div class="customer-auth-field" id="authNameFieldWrap" style="display: ${activeAuthMode === 'register' ? 'flex' : 'none'};">
+                    <label class="field-label" for="authNameInput">${this.escapeHtml(nameLabelText)}</label>
+                    <input type="text" id="authNameInput" class="text-input" autocomplete="name" placeholder="${this.escapeHtml(namePlaceholderText)}" />
+                  </div>
+
+                  <div class="customer-auth-field">
+                    <label class="field-label" for="authIdentifierInput">${this.escapeHtml(identifierLabelText)}</label>
+                    <input type="text" id="authIdentifierInput" class="text-input" autocomplete="username" placeholder="${this.escapeHtml(identifierPlaceholderText)}" required />
+                  </div>
+
+                  <div class="customer-auth-field">
+                    <label class="field-label" for="authPasswordInput">${this.escapeHtml(passwordLabelText)}</label>
+                    <input type="password" id="authPasswordInput" class="text-input" autocomplete="${activeAuthMode === 'register' ? 'new-password' : 'current-password'}" placeholder="${this.escapeHtml(passwordPlaceholderText)}" minlength="6" required />
+                  </div>
+
+                  <div id="customerAuthErrorBox" class="customer-auth-error" role="alert"></div>
+
+                  <button type="submit" class="btn btn-primary" id="btnSubmitCustomerAuth" style="width: 100%; height: 44px; font-weight: 700;"
+                          data-login-label="${this.escapeHtml(btnSubmitLoginText)}"
+                          data-register-label="${this.escapeHtml(btnSubmitRegisterText)}">
+                    ${this.escapeHtml(activeAuthMode === 'register' ? btnSubmitRegisterText : btnSubmitLoginText)}
+                  </button>
+                </form>
+
+                <div class="customer-auth-otp-link-row" id="authOtpLinkRow" style="display: ${activeAuthMode === 'login' ? 'flex' : 'none'};">
+                  <button type="button" class="btn-auth-otp-link" id="btnSendEmailOtp">
+                    ${this.escapeHtml(btnEmailOtpText)}
+                  </button>
+                </div>
+
+                <div class="customer-auth-otp-box" id="customerAuthOtpBox">
+                  <label class="field-label" for="authOtpCodeInput">${this.escapeHtml(otpCodeLabelText)}</label>
+                  <div style="display: flex; gap: 8px;">
+                    <input type="text" id="authOtpCodeInput" class="text-input" inputmode="numeric" maxlength="8" placeholder="123456" style="flex: 1; text-align: center; font-weight: 700; letter-spacing: 2px;" />
+                    <button type="button" class="btn btn-primary" id="btnVerifyEmailOtp" style="white-space: nowrap;">
+                      ${this.escapeHtml(btnVerifyOtpText)}
+                    </button>
+                  </div>
+                </div>
+              </div>
             `}
           </div>
         </div>
@@ -5309,6 +5448,235 @@ class ShopApp {
         }
       } else {
         this.showToast(window.i18n ? window.i18n.t('toasts.network_lost') : 'Supabase не подключен');
+      }
+    });
+
+    // Universal Email / Phone + Password Auth handlers
+    const authModeTabs = document.getElementById('customerAuthModeTabs');
+    const authForm = document.getElementById('customerAuthForm');
+    const authErrorBox = document.getElementById('customerAuthErrorBox');
+    const authNameWrap = document.getElementById('authNameFieldWrap');
+    const authSubmitBtn = document.getElementById('btnSubmitCustomerAuth');
+    const authOtpLinkRow = document.getElementById('authOtpLinkRow');
+    const authOtpBox = document.getElementById('customerAuthOtpBox');
+
+    const setAuthError = (msg) => {
+      if (!authErrorBox) return;
+      if (msg) {
+        authErrorBox.textContent = msg;
+        authErrorBox.classList.add('active');
+      } else {
+        authErrorBox.textContent = '';
+        authErrorBox.classList.remove('active');
+      }
+    };
+
+    authModeTabs?.addEventListener('click', (e) => {
+      const tabBtn = e.target.closest('[data-auth-mode]');
+      if (!tabBtn) return;
+      const mode = tabBtn.dataset.authMode === 'register' ? 'register' : 'login';
+      this.customerAuthMode = mode;
+      setAuthError('');
+      authOtpBox?.classList.remove('active');
+
+      authModeTabs.querySelectorAll('[data-auth-mode]').forEach((b) => {
+        const isAct = b.dataset.authMode === mode;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
+      if (authNameWrap) {
+        authNameWrap.style.display = mode === 'register' ? 'flex' : 'none';
+      }
+      if (authOtpLinkRow) {
+        authOtpLinkRow.style.display = mode === 'login' ? 'flex' : 'none';
+      }
+      if (authSubmitBtn) {
+        authSubmitBtn.textContent = mode === 'register'
+          ? (authSubmitBtn.dataset.registerLabel || btnSubmitRegisterText)
+          : (authSubmitBtn.dataset.loginLabel || btnSubmitLoginText);
+      }
+      const pwdInput = document.getElementById('authPasswordInput');
+      if (pwdInput) {
+        pwdInput.setAttribute('autocomplete', mode === 'register' ? 'new-password' : 'current-password');
+      }
+    });
+
+    authForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setAuthError('');
+
+      if (!this.sb) {
+        setAuthError(window.i18n ? window.i18n.t('toasts.network_lost') : 'Supabase не подключен');
+        return;
+      }
+
+      const mode = this.customerAuthMode === 'register' ? 'register' : 'login';
+      const rawIdentifier = document.getElementById('authIdentifierInput')?.value || '';
+      const rawPassword = document.getElementById('authPasswordInput')?.value || '';
+      const rawName = (document.getElementById('authNameInput')?.value || '').trim();
+
+      if (!rawIdentifier.trim() || !rawPassword) {
+        setAuthError(t('auth.error_empty_fields', 'Введите Email/телефон и пароль'));
+        return;
+      }
+
+      const parsed = this.parseCustomerAuthIdentifier(rawIdentifier);
+      if (!parsed.isValid) {
+        setAuthError(t('auth.error_invalid_phone', 'Введите корректный Email или номер телефона'));
+        return;
+      }
+
+      if (rawPassword.length < 6) {
+        setAuthError(t('auth.error_short_password', 'Пароль должен содержать минимум 6 символов'));
+        return;
+      }
+
+      if (authSubmitBtn) {
+        authSubmitBtn.disabled = true;
+      }
+
+      try {
+        try {
+          localStorage.setItem('freshmarket_last_oauth_provider', parsed.type);
+        } catch (_) {}
+
+        let authData = null;
+        let authErr = null;
+
+        if (mode === 'register') {
+          const metaPayload = {
+            auth_type: parsed.type
+          };
+          if (rawName) {
+            metaPayload.full_name = rawName;
+            metaPayload.name = rawName;
+          }
+          if (parsed.normalizedPhone) {
+            metaPayload.phone = parsed.normalizedPhone;
+          }
+
+          const signUpRes = await this.sb.auth.signUp({
+            email: parsed.authEmail,
+            password: rawPassword,
+            options: {
+              data: metaPayload
+            }
+          });
+          authData = signUpRes.data;
+          authErr = signUpRes.error;
+
+          // If user already exists, seamlessly attempt sign-in with the provided password
+          if (authErr && /already registered|already exists/i.test(authErr.message || '')) {
+            const fallbackIn = await this.sb.auth.signInWithPassword({
+              email: parsed.authEmail,
+              password: rawPassword
+            });
+            authData = fallbackIn.data;
+            authErr = fallbackIn.error;
+          }
+        } else {
+          const signInRes = await this.sb.auth.signInWithPassword({
+            email: parsed.authEmail,
+            password: rawPassword
+          });
+          authData = signInRes.data;
+          authErr = signInRes.error;
+        }
+
+        if (authErr) {
+          throw authErr;
+        }
+
+        if (parsed.normalizedPhone && !localStorage.getItem('freshmarket_customer_phone')) {
+          localStorage.setItem('freshmarket_customer_phone', parsed.normalizedPhone);
+        }
+
+        if (authData?.session?.user) {
+          this.currentUser = authData.session.user;
+          this.updateUserAvatar();
+          this.setupRealtimeProfileSync();
+          this.setupRealtimeOrdersSync();
+          await this.loadUserProfileAndSyncCart();
+          this.renderProfileView();
+          const welcomeBase = this.t('toasts.auth_success', '👋 Добро пожаловать!');
+          this.showToast(welcomeBase);
+        } else if (authData?.user && parsed.type === 'email') {
+          const sentMsg = this.t('auth.otp_sent_toast', 'Код отправлен на {email}', { email: parsed.displayIdentity });
+          this.showToast(sentMsg, 'info', 4500);
+          authOtpBox?.classList.add('active');
+        }
+      } catch (err) {
+        console.warn(this.logPrefix, 'Customer credential auth error:', err);
+        setAuthError(err?.message || 'Ошибка авторизации');
+      } finally {
+        if (authSubmitBtn) {
+          authSubmitBtn.disabled = false;
+        }
+      }
+    });
+
+    // Email OTP fallback (for real email addresses)
+    document.getElementById('btnSendEmailOtp')?.addEventListener('click', async () => {
+      setAuthError('');
+      if (!this.sb) return;
+      const rawIdentifier = document.getElementById('authIdentifierInput')?.value || '';
+      const parsed = this.parseCustomerAuthIdentifier(rawIdentifier);
+      if (!parsed.isValid || parsed.type !== 'email') {
+        setAuthError(t('auth.error_invalid_phone', 'Введите корректный Email для получения кода'));
+        document.getElementById('authIdentifierInput')?.focus();
+        return;
+      }
+
+      try {
+        const { error } = await this.sb.auth.signInWithOtp({
+          email: parsed.authEmail,
+          options: {
+            shouldCreateUser: true
+          }
+        });
+        if (error) throw error;
+        authOtpBox?.classList.add('active');
+        const sentMsg = this.t('auth.otp_sent_toast', 'Код отправлен на {email}', { email: parsed.displayIdentity });
+        this.showToast(sentMsg, 'info', 4000);
+        document.getElementById('authOtpCodeInput')?.focus();
+      } catch (err) {
+        setAuthError(err?.message || 'Не удалось отправить код на Email');
+      }
+    });
+
+    document.getElementById('btnVerifyEmailOtp')?.addEventListener('click', async () => {
+      setAuthError('');
+      if (!this.sb) return;
+      const rawIdentifier = document.getElementById('authIdentifierInput')?.value || '';
+      const parsed = this.parseCustomerAuthIdentifier(rawIdentifier);
+      const token = (document.getElementById('authOtpCodeInput')?.value || '').trim();
+      if (!parsed.isValid || parsed.type !== 'email' || !token) {
+        setAuthError(t('auth.error_empty_fields', 'Введите Email и код из письма'));
+        return;
+      }
+
+      try {
+        try {
+          localStorage.setItem('freshmarket_last_oauth_provider', 'email');
+        } catch (_) {}
+        const { data, error } = await this.sb.auth.verifyOtp({
+          email: parsed.authEmail,
+          token,
+          type: 'email'
+        });
+        if (error) throw error;
+        if (data?.session?.user) {
+          this.currentUser = data.session.user;
+          this.updateUserAvatar();
+          this.setupRealtimeProfileSync();
+          this.setupRealtimeOrdersSync();
+          await this.loadUserProfileAndSyncCart();
+          this.renderProfileView();
+          this.showToast(this.t('toasts.auth_success', '👋 Добро пожаловать!'));
+        }
+      } catch (err) {
+        setAuthError(err?.message || 'Неверный или истекший код');
       }
     });
 
