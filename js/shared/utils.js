@@ -9,8 +9,16 @@
 function sanitizeUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const clean = url.trim();
-  if (/^(https?:\/\/|\/|\.\/|\.\.\/|data:image\/)/i.test(clean)) {
-    return clean.replace(/"/g, '&quot;');
+  // Reject protocol-relative URLs (//evil.com) and SVG data URIs (XSS vector in <a>)
+  if (/^\/\//.test(clean) || /^data:image\/svg\+xml/i.test(clean)) {
+    return '';
+  }
+  if (/^(https?:\/\/|\/|\.\/|\.\.\/|data:image\/(?:png|jpe?g|webp|gif|avif);)/i.test(clean)) {
+    return clean
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
   return '';
 }

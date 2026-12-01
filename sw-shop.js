@@ -3,7 +3,7 @@
  * Strategy: Network-First with Cache Fallback for offline resilience
  */
 
-const CACHE_NAME = 'freshmarket-shop-v1.5.63';
+const CACHE_NAME = 'freshmarket-shop-v1.5.64';
 const STATIC_ASSETS = [
   './shop.html',
   './privacy-geodata.html',
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
       .then((networkResponse) => {
         // Clone and cache successful responses for local assets (skip OAuth callback URLs)
         const hasAuthQuery = url.searchParams.has('code') || url.searchParams.has('error');
-        if (networkResponse && networkResponse.status === 200 && event.request.url.includes(self.location.origin) && !hasAuthQuery) {
+        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin && !hasAuthQuery) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
@@ -106,7 +106,7 @@ self.addEventListener('fetch', (event) => {
         return caches.match(event.request).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
           if (event.request.mode === 'navigate') {
-            if (url.pathname === '/' || url.pathname.endsWith('/shop.html') || url.pathname.endsWith('/index.html')) {
+            if (url.pathname.endsWith('/shop.html')) {
               return caches.match('./shop.html');
             }
           }

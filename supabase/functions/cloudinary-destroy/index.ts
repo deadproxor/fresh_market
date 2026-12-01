@@ -65,12 +65,13 @@ serve(async (req) => {
       });
     }
 
-    // Ensure publicId is scoped to project media folders
+    // Ensure publicId is scoped to project media folders (case-insensitive for FreshMarket/)
     const allowedPrefixes = ['freshmarket/', 'products/'];
     const customFolder = Deno.env.get('cloudinary_folder') || Deno.env.get('CLOUDINARY_FOLDER');
-    if (customFolder) allowedPrefixes.push(`${customFolder.replace(/^\/+|\/+$/g, '')}/`);
+    if (customFolder) allowedPrefixes.push(`${customFolder.replace(/^\/+|\/+$/g, '').toLowerCase()}/`);
 
-    const hasAllowedPrefix = allowedPrefixes.some((pfx) => publicId.startsWith(pfx));
+    const publicIdLower = publicId.toLowerCase();
+    const hasAllowedPrefix = allowedPrefixes.some((pfx) => publicIdLower.startsWith(pfx));
     if (!hasAllowedPrefix) {
       return new Response(JSON.stringify({ error: 'Forbidden: public_id must reside within allowed project folders' }), {
         status: 403,

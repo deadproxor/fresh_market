@@ -70,9 +70,9 @@ class AdminAuth {
 
   isAdminUser(user) {
     if (!user) return false;
-    // Строгая проверка серверной роли (app_metadata защищена Supabase и не может быть изменена клиентом)
+    // Строгая проверка серверной роли (соответствует public.is_admin() и Edge Functions)
     const role = user.app_metadata?.role;
-    return role === 'admin' || role === 'buyer';
+    return role === 'admin';
   }
 
   initEvents() {
@@ -187,7 +187,7 @@ class AdminAuth {
       if (data && data.user) {
         if (!this.isAdminUser(data.user)) {
           await this.sb.auth.signOut();
-          this.showError('Доступ запрещен: учетная запись не имеет прав администратора или закупщика');
+          this.showError('Доступ запрещен: учетная запись не имеет прав администратора');
           return;
         }
         this.onSignedIn(data.user);
@@ -403,7 +403,7 @@ class AdminAuth {
         .limit(100);
 
       if (error) {
-        listEl.innerHTML = `<div class="empty-desc">Ошибка загрузки: ${error.message}</div>`;
+        listEl.innerHTML = `<div class="empty-desc">Ошибка загрузки: ${this.escapeHtml(error.message)}</div>`;
         return;
       }
 
@@ -1026,14 +1026,15 @@ class AdminAuth {
     const digits = rawPhone.replace(/[^0-9+]/g, '');
 
     if (rawPhone.startsWith('@') || messenger === 'telegram') {
-      const tgHandle = rawPhone.startsWith('@') ? rawPhone.slice(1) : rawPhone.replace(/[^a-zA-Z0-9_+]/g, '');
+      const rawHandle = rawPhone.startsWith('@') ? rawPhone.slice(1) : rawPhone;
+      const tgHandle = rawHandle.replace(/[^a-zA-Z0-9_+]/g, '');
       if (tgHandle) {
-        links.push(`<a href="https://t.me/${this.escapeHtml(tgHandle)}" target="_blank" rel="noopener" class="assembly-contact-pill">✈️ Telegram</a>`);
+        links.push(`<a href="https://t.me/${encodeURIComponent(tgHandle)}" target="_blank" rel="noopener noreferrer" class="assembly-contact-pill">✈️ Telegram</a>`);
       }
     }
     if (messenger === 'whatsapp' && digits) {
       const waDigits = digits.replace(/^\+/, '');
-      links.push(`<a href="https://wa.me/${this.escapeHtml(waDigits)}" target="_blank" rel="noopener" class="assembly-contact-pill">💬 WhatsApp</a>`);
+      links.push(`<a href="https://wa.me/${encodeURIComponent(waDigits)}" target="_blank" rel="noopener noreferrer" class="assembly-contact-pill">💬 WhatsApp</a>`);
     }
     if (digits.length >= 6) {
       links.push(`<a href="tel:${this.escapeHtml(digits)}" class="assembly-contact-pill">📞 ${this.escapeHtml(rawPhone)}</a>`);
@@ -1186,7 +1187,9 @@ class AdminAuth {
             <button type="button" class="assembly-quick-check" data-assembly-toggle-pick="1"
                     aria-label="Отметить как купленное">${checkIcon}</button>
             <div class="assembly-item-thumb">
-              ${imgUrl ? `<img src="${this.escapeHtml(imgUrl)}" alt="${this.escapeHtml(resolvedTitle)}" loading="lazy" />` : '🥬'}
+              ${imgUrl && (typeof window.sanitizeUrl === 'function' ? window.sanitizeUrl(imgUrl) : this.escapeHtml(imgUrl))
+                ? `<img src="${typeof window.sanitizeUrl === 'function' ? window.sanitizeUrl(imgUrl) : this.escapeHtml(imgUrl)}" alt="${this.escapeHtml(resolvedTitle)}" loading="lazy" />`
+                : '🥬'}
             </div>
             <div class="assembly-item-info">
               <div class="assembly-title-line">

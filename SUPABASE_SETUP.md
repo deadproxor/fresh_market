@@ -1011,5 +1011,9 @@ CREATE TABLE IF NOT EXISTS products (
    * Защитите аккаунт закупщика/администратора вторым фактором при входе.
 2. **Конфигурация регистрации по Email (Sign-ups):**
    * Если закупщик — единственный оператор системы, в **Authentication** → **Providers** → **Email** рекомендуется отключить **Enable Email Signup** (оставить только вход существующих пользователей) либо включить обязательное подтверждение почты **Confirm email**.
+   * Если на витрине используется вход покупателей по номеру телефона (`tel.<digits>@phone.riper.app`), флаг **Confirm email** должен быть выключен (`OFF`), так как технический домен `phone.riper.app` не принимает входящую почту (при включённом `Confirm email` клиент увидит подсказку переключиться на Google или Email).
    * Создание учетной записи администратора производить вручную из консоли **Authentication** → **Users** → **Create user** с назначением `app_metadata.role = 'admin'`.
+3. **Миграция аудита v5 (`20261201000000_audit_v5_security_and_consistency.sql`) и Edge Functions:**
+   * Примените миграцию `supabase/migrations/20261201000000_audit_v5_security_and_consistency.sql` в **SQL Editor** (RLS скрытых товаров `is_visible = true`, защита `create_order()`, `FOR UPDATE` в `cancel_order()`, префикс `RP-`, нормализация 4 legacy-форм).
+   * После обновления кода переразверните Edge Functions (`admin-settings`, `cloudinary-destroy`, `gemini-vision`), чтобы вступили в силу исправления CORS (`GET, PUT`), регистронезависимой проверки папки `FreshMarket/` и валидации `mimeType`.
 

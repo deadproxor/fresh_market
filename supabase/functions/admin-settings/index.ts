@@ -49,7 +49,8 @@ serve(async (req) => {
         .select('key, value, updated_at');
 
       if (error) {
-        return new Response(JSON.stringify({ error: error.message }), {
+        console.error('[admin-settings GET error]', error);
+        return new Response(JSON.stringify({ error: 'Failed to load admin settings' }), {
           status: 500,
           headers: { ...cors, 'Content-Type': 'application/json' }
         });
@@ -68,21 +69,31 @@ serve(async (req) => {
       });
     }
 
-    // 4. Handle POST / PUT: Upsert admin settings
+    // 4. Handle POST / PUT: Upsert admin settings (with strict key allowlist)
     if (req.method === 'POST' || req.method === 'PUT') {
+      const ALLOWED_SETTING_KEYS = new Set(['ai', 'cloudinary', 'storage', 'service_rules', 'khr_rate']);
       const body = await req.json().catch(() => ({}));
       const settings = body.settings;
 
-      if (!settings || typeof settings !== 'object') {
+      if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
         return new Response(JSON.stringify({ error: 'Payload must include settings object' }), {
           status: 400,
           headers: { ...cors, 'Content-Type': 'application/json' }
         });
       }
 
-      const upsertRows = Object.entries(settings).map(([key, value]) => ({
+      const entries = Object.entries(settings);
+      const invalidKeys = entries.map(([k]) => k).filter((k) => !ALLOWED_SETTING_KEYS.has(k));
+      if (invalidKeys.length > 0) {
+        return new Response(JSON.stringify({ error: 'Forbidden: unsupported setting key' }), {
+          status: 400,
+          headers: { ...cors, 'Content-Type': 'application/json' }
+        });
+      }
+
+      const upsertRows = entries.map(([key, value]) => ({
         key,
-        value: typeof value === 'object' ? value : { value },
+        value: value !== null && typeof value === 'object' ? value : { value },
         updated_at: new Date().toISOString(),
         updated_by: user.id
       }));
@@ -93,7 +104,8 @@ serve(async (req) => {
           .upsert(upsertRows, { onConflict: 'key' });
 
         if (upsertError) {
-          return new Response(JSON.stringify({ error: upsertError.message }), {
+          console.error('[admin-settings UPSERT error]', upsertError);
+          return new Response(JSON.stringify({ error: 'Failed to save admin settings' }), {
             status: 500,
             headers: { ...cors, 'Content-Type': 'application/json' }
           });
@@ -112,7 +124,8 @@ serve(async (req) => {
     });
 
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message || 'Internal server error' }), {
+    console.error('[admin-settings error]', err);
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
       headers: { ...cors, 'Content-Type': 'application/json' }
     });

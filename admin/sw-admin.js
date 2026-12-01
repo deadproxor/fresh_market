@@ -3,41 +3,13 @@
  * Strategy: Network-First with Cache Fallback for offline market resilience
  */
 
-const CACHE_NAME = 'freshmarket-admin-v1.5.63';
+const CACHE_NAME = 'freshmarket-admin-v1.5.64';
+// Scope of /admin/sw-admin.js is /admin/, so pre-cache admin-scoped assets only
 const STATIC_ASSETS = [
   './index.html',
   './manifest.json',
-  '../css/admin.css',
-  '../css/components.css',
-  '../css/products.css',
-  '../js/shared/utils.js',
-  '../js/shared/branding.js',
-  '../js/shared/categories.js',
-  '../js/shared/forms.js',
-  '../js/shared/qty-selector.js',
   './js/admin-auth.js',
-  './js/admin-catalog.js',
-  '../data/forms.json',
-  '../data/products_dictionary.json',
-  '../assets/icon-192.svg',
-  '../assets/icon-512.svg',
-  '../assets/brand/logo-riper.png',
-  '../assets/categories/all.png',
-  '../assets/categories/vegetables.png',
-  '../assets/categories/roots_tubers.png',
-  '../assets/categories/fruits.png',
-  '../assets/categories/herbs.png',
-  '../assets/categories/spices_roots.png',
-  '../assets/categories/seafood.png',
-  '../assets/categories/meat.png',
-  '../assets/categories/sauces.png',
-  '../assets/categories/legumes_nuts.png',
-  '../assets/categories/grains_noodles.png',
-  '../assets/categories/dairy_eggs.png',
-  '../assets/categories/mushrooms.png',
-  '../assets/categories/homemade.png',
-  '../assets/categories/street_exotic.png',
-  '../assets/categories/other.png'
+  './js/admin-catalog.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -79,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && event.request.url.includes(self.location.origin)) {
+        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);

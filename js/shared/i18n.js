@@ -177,7 +177,7 @@
       if (typeof val === 'string') {
         const brandTokens = (window.FreshMarketBrand && typeof window.FreshMarketBrand.getInterpolationTokens === 'function')
           ? window.FreshMarketBrand.getInterpolationTokens(this.currentLang)
-          : { brand: 'Fresh Buddy' };
+          : { brand: 'Riper' };
         const mergedParams = params && typeof params === 'object'
           ? { ...brandTokens, ...params }
           : brandTokens;

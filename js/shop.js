@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.63';
+const SHOP_VERSION = '1.5.64';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -1448,11 +1448,6 @@ class ShopApp {
         this.switchView('profile');
       });
     }
-    if (this.btnCancelCheckout) {
-      this.btnCancelCheckout.addEventListener('click', () => {
-        this.switchView('catalog');
-      });
-    }
 
     // Checkout Form
     if (this.checkoutForm) {
@@ -1757,9 +1752,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.56', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.56', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.56', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.64', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.64', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.64', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -5605,6 +5600,13 @@ class ShopApp {
           const sentMsg = this.t('auth.otp_sent_toast', 'Код отправлен на {email}', { email: parsed.displayIdentity });
           this.showToast(sentMsg, 'info', 4500);
           authOtpBox?.classList.add('active');
+        } else if (authData?.user && parsed.type === 'phone') {
+          setAuthError(
+            this.t(
+              'auth.error_phone_confirm_disabled',
+              'Вход по номеру телефона временно недоступен: используйте Google или Email.'
+            )
+          );
         }
       } catch (err) {
         console.warn(this.logPrefix, 'Customer credential auth error:', err);
@@ -5687,6 +5689,10 @@ class ShopApp {
   }
 
   async handleCustomerLogout() {
+    // 0. Immediately tear down active Realtime subscriptions (even if signOut fails offline)
+    this.teardownRealtimeProfileSync();
+    this.teardownRealtimeOrdersSync();
+
     // 1. Sign out from Supabase Auth
     if (this.sb) {
       try {
@@ -5754,12 +5760,11 @@ class ShopApp {
       } catch (_) {}
     }
 
-    // 5. Reset inputs in Cart and Profile DOM
+    // 5. Reset inputs in Cart and Profile DOM (matches actual shop.html IDs)
     const inputIdsToClear = [
-      'cartPhone',
-      'cartAddress',
-      'cartAddressName',
-      'cartComment',
+      'deliveryAddress',
+      'deliveryAddressName',
+      'customerComment',
       'profilePhone',
       'profileAddress',
       'profileAddressName'
@@ -6107,11 +6112,21 @@ class ShopApp {
         const userName = oauthIdentity.fullName || this.userProfile?.full_name || oauthIdentity.email || '';
         const initial = userName ? userName.charAt(0).toUpperCase() : '👤';
 
-        if (avatarUrl) {
+        const safeAvatarUrl = avatarUrl ? this.sanitizeUrl(avatarUrl) : '';
+        if (safeAvatarUrl) {
           this.headerAvatarBtn.innerHTML = `
-            <img src="${this.sanitizeUrl(avatarUrl)}" alt="${this.escapeHtml(userName)}" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" />
+            <img src="${safeAvatarUrl}" alt="${this.escapeHtml(userName)}" referrerpolicy="no-referrer" />
             <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 700; color: var(--text-primary);">${this.escapeHtml(initial)}</span>
           `;
+          const avatarImg = this.headerAvatarBtn.querySelector('img');
+          if (avatarImg) {
+            avatarImg.addEventListener('error', () => {
+              avatarImg.style.display = 'none';
+              if (avatarImg.nextElementSibling) {
+                avatarImg.nextElementSibling.style.display = 'flex';
+              }
+            });
+          }
         } else {
           this.headerAvatarBtn.innerHTML = `<span style="display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 700; color: var(--text-primary);">${this.escapeHtml(initial)}</span>`;
         }

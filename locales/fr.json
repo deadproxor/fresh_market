@@ -340,7 +340,8 @@
     "error_empty_fields": "Veuillez saisir e-mail/téléphone et mot de passe",
     "error_short_password": "Le mot de passe doit contenir au moins 6 caractères",
     "error_invalid_phone": "Veuillez saisir un e-mail ou numéro valide",
-    "disclaimer": "Vos coordonnées ne sont utilisées que pour vous informer de l'état de votre commande."
+    "disclaimer": "Vos coordonnées ne sont utilisées que pour vous informer de l'état de votre commande.",
+    "error_phone_confirm_disabled": "La connexion par téléphone est temporairement indisponible : utilisez Google ou Email."
   },
   "toasts": {
     "item_added": "✅ Ajouté à la commande",

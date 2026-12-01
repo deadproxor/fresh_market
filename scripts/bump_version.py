@@ -212,7 +212,7 @@ def apply_version(target_ver: str, dry_run: bool = False):
         else:
             print("  ⏺ admin/sw-admin.js (already up to date)")
 
-    # 3. Update js/shop.js
+    # 3. Update js/shop.js (SHOP_VERSION + dictionary ?v= query)
     shop_js_path = REPO_ROOT / "js" / "shop.js"
     if shop_js_path.is_file():
         content = shop_js_path.read_text(encoding="utf-8")
@@ -221,8 +221,13 @@ def apply_version(target_ver: str, dry_run: bool = False):
             rf"\g<1>{clean_ver}\g<2>",
             content
         )
+        updated = re.sub(
+            r"(products_dictionary\.json\?v=)[^'\"&\s]+",
+            rf"\g<1>{clean_ver}",
+            updated
+        )
         if update_file(shop_js_path, updated, dry_run):
-            print(f"  ✅ js/shop.js (SHOP_VERSION = '{clean_ver}')")
+            print(f"  ✅ js/shop.js (SHOP_VERSION & dictionary ?v={clean_ver})")
             modified_count += 1
         else:
             print("  ⏺ js/shop.js (already up to date)")

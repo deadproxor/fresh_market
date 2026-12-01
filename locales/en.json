@@ -340,7 +340,8 @@
     "error_empty_fields": "Please enter email/phone and password",
     "error_short_password": "Password must be at least 6 characters",
     "error_invalid_phone": "Please enter a valid email or phone number",
-    "disclaimer": "We only use your contact info to update you on your order status."
+    "disclaimer": "We only use your contact info to update you on your order status.",
+    "error_phone_confirm_disabled": "Phone sign-in is temporarily unavailable: please use Google or Email."
   },
   "toasts": {
     "item_added": "✅ Added to order",

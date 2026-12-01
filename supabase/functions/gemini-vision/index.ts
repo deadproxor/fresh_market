@@ -4,12 +4,19 @@ import { getCorsHeaders } from '../_shared/cors.ts';
 
 const ALLOWED_MODELS = [
   'gemini-2.5-flash',
-  'gemini-1.5-flash',
+  'gemini-2.5-pro',
   'gemini-2.0-flash',
-  'gemini-1.5-pro',
-  'gemini-3.5-flash',
-  'gemini-3.8-flash'
+  'gemini-1.5-flash',
+  'gemini-1.5-pro'
 ];
+
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif'
+]);
 
 serve(async (req) => {
   const cors = getCorsHeaders(req);
@@ -78,8 +85,9 @@ serve(async (req) => {
       });
     }
 
-    const base64Data = rawImage.replace(/^data:image\/\w+;base64,/, '');
-    const mimeType = typeof body.mimeType === 'string' && body.mimeType ? body.mimeType : 'image/jpeg';
+    const base64Data = rawImage.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+    const rawMimeType = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : 'image/jpeg';
+    const mimeType = ALLOWED_MIME_TYPES.has(rawMimeType) ? rawMimeType : 'image/jpeg';
     
     // Model whitelist check
     const requestedModel = typeof body.model === 'string' ? body.model.trim() : '';
