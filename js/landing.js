@@ -355,4 +355,19 @@ document.addEventListener('DOMContentLoaded', function () {
     window.i18n.onReady(applyLandingDynamicI18n);
   }
   window.addEventListener('freshmarket:langchange', applyLandingDynamicI18n);
+
+  // 5. Global Geo-Gate Enforcement across Landing Page
+  if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.init === 'function') {
+    window.FreshMarketGeoGate.init({
+      onUnlock: function () {
+        if (liveMap && typeof liveMap.invalidateSize === 'function') {
+          setTimeout(function () {
+            liveMap.invalidateSize({ pan: false });
+            var cam = getFramerCamera();
+            liveMap.setView(cam.center, cam.zoom, { animate: false });
+          }, 80);
+        }
+      }
+    });
+  }
 });

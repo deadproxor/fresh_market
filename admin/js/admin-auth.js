@@ -45,7 +45,7 @@ class AdminAuth {
     this.initSupabase();
     this.initAudioUnlock();
     this.initEvents();
-    this.checkSession();
+    this.initGeoGate();
   }
 
   initSupabase() {
@@ -113,6 +113,19 @@ class AdminAuth {
       });
     }
 
+    // Online/Offline Realtime management
+    if (!this._networkListenersBound) {
+      this._networkListenersBound = true;
+      window.addEventListener('online', () => {
+        if (this.currentUser) {
+          this.setupRealtimeOrdersSync();
+        }
+      });
+      window.addEventListener('offline', () => {
+        this.teardownRealtimeOrdersSync();
+      });
+    }
+
     // Supabase Auth State Change Listener
     if (this.sb) {
       this.sb.auth.onAuthStateChange(async (event, session) => {
@@ -131,7 +144,30 @@ class AdminAuth {
     }
   }
 
+  initGeoGate() {
+    if (!window.FreshMarketGeoGate || typeof window.FreshMarketGeoGate.init !== 'function') {
+      this.checkSession();
+      return;
+    }
+
+    window.FreshMarketGeoGate.init({
+      onUnlock: () => {
+        if (this._sessionCheckedAfterGeoGate) return;
+        this._sessionCheckedAfterGeoGate = true;
+        this.checkSession();
+      }
+    });
+
+    if (!window.FreshMarketGeoGate.isBlocked()) {
+      this._sessionCheckedAfterGeoGate = true;
+      this.checkSession();
+    }
+  }
+
   async checkSession() {
+    if (window.FreshMarketGeoGate && window.FreshMarketGeoGate.isBlocked()) {
+      return;
+    }
     if (!this.sb) {
       this.showLoginGate();
       return;
@@ -158,6 +194,10 @@ class AdminAuth {
   }
 
   async handleLogin() {
+    if (window.FreshMarketGeoGate && window.FreshMarketGeoGate.isBlocked()) {
+      this.showError('Доступ ограничен текущей зоной геолокации');
+      return;
+    }
     const email = this.loginEmail?.value.trim();
     const password = this.loginPassword?.value;
 
@@ -1600,7 +1640,7 @@ class AdminAuth {
   }
 
   setupRealtimeOrdersSync() {
-    if (!this.sb || !this.currentUser) return;
+    if (!this.sb || !this.currentUser || !navigator.onLine) return;
     this.teardownRealtimeOrdersSync();
 
     try {

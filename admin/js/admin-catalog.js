@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.64';
+const APP_VERSION = '1.5.74';
 window.APP_VERSION = APP_VERSION;
 
 function getBrandLogPrefix(scope = '') {
@@ -1223,6 +1223,14 @@ class App {
     this.settingDeliveryEndTime = document.getElementById('settingDeliveryEndTime');
     this.settingPaymentMethods = document.getElementById('settingPaymentMethods');
     this.serviceRulesBadge = document.getElementById('serviceRulesBadge');
+
+    // Geo-Gate Access Control Elements
+    this.settingGeoGateEnabled = document.getElementById('settingGeoGateEnabled');
+    this.settingGeoGateRadius = document.getElementById('settingGeoGateRadius');
+    this.settingGeoGateLat = document.getElementById('settingGeoGateLat');
+    this.settingGeoGateLng = document.getElementById('settingGeoGateLng');
+    this.geoGateBadge = document.getElementById('geoGateBadge');
+    this.btnSaveGeoGate = document.getElementById('btnSaveGeoGate');
   }
 
   initEventListeners() {
@@ -1260,6 +1268,23 @@ class App {
         } else {
           this.showToast('⚠️ Введите корректный курс (от 1000 до 10000 ៛)', 'warning');
         }
+      });
+    }
+
+    // Geo-Gate Access Control Controls
+    if (this.settingGeoGateEnabled) {
+      this.settingGeoGateEnabled.addEventListener('change', () => {
+        this.updateGeoGateBadgeUi();
+      });
+    }
+    if (this.settingGeoGateRadius) {
+      this.settingGeoGateRadius.addEventListener('input', () => {
+        this.updateGeoGateBadgeUi();
+      });
+    }
+    if (this.btnSaveGeoGate) {
+      this.btnSaveGeoGate.addEventListener('click', () => {
+        this.saveGeoGateSettings(true);
       });
     }
 
@@ -1990,6 +2015,24 @@ class App {
             if (this.serviceRulesBadge) {
               this.serviceRulesBadge.textContent = `${rules.service_fee_percent || 10}% / Зоны`;
             }
+          } else if (row.key === 'geo_gate' && row.value && typeof row.value === 'object') {
+            const g = row.value;
+            if (this.settingGeoGateEnabled && typeof g.enabled === 'boolean') {
+              this.settingGeoGateEnabled.checked = g.enabled;
+            }
+            if (this.settingGeoGateRadius && g.radius_km !== undefined) {
+              this.settingGeoGateRadius.value = g.radius_km;
+            }
+            if (this.settingGeoGateLat && g.center_lat !== undefined) {
+              this.settingGeoGateLat.value = g.center_lat;
+            }
+            if (this.settingGeoGateLng && g.center_lng !== undefined) {
+              this.settingGeoGateLng.value = g.center_lng;
+            }
+            this.updateGeoGateBadgeUi();
+            if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.applyConfig === 'function') {
+              window.FreshMarketGeoGate.applyConfig(g);
+            }
           }
         }
       }
@@ -2089,6 +2132,81 @@ class App {
     }
   }
 
+  updateGeoGateBadgeUi() {
+    if (!this.geoGateBadge) return;
+    const enabled = this.settingGeoGateEnabled ? Boolean(this.settingGeoGateEnabled.checked) : true;
+    const radiusVal = parseFloat(this.settingGeoGateRadius?.value || '12');
+    const radius = Number.isFinite(radiusVal) && radiusVal > 0 ? radiusVal : 12;
+    this.geoGateBadge.textContent = enabled ? `Вкл • ${radius} км` : 'Выкл';
+    this.geoGateBadge.className = `badge ${enabled ? 'badge-success' : 'badge-gray'}`;
+  }
+
+  async saveGeoGateSettings(showFeedback = true) {
+    const sb = window.supabaseClient || this.sb;
+    const enabled = this.settingGeoGateEnabled ? Boolean(this.settingGeoGateEnabled.checked) : true;
+    const radiusKm = parseFloat(this.settingGeoGateRadius?.value || '12');
+    const centerLat = parseFloat(this.settingGeoGateLat?.value || '10.6120');
+    const centerLng = parseFloat(this.settingGeoGateLng?.value || '104.1780');
+
+    if (!Number.isFinite(radiusKm) || radiusKm < 1 || radiusKm > 500) {
+      if (showFeedback) this.showToast('⚠️ Укажите корректный радиус от 1 до 500 км', 'warning');
+      return false;
+    }
+    if (!Number.isFinite(centerLat) || centerLat < -90 || centerLat > 90 || !Number.isFinite(centerLng) || centerLng < -180 || centerLng > 180) {
+      if (showFeedback) this.showToast('⚠️ Укажите корректные координаты центра (Lat / Lng)', 'warning');
+      return false;
+    }
+
+    const payload = {
+      enabled,
+      center_lat: Number(centerLat.toFixed(6)),
+      center_lng: Number(centerLng.toFixed(6)),
+      radius_km: Number(radiusKm.toFixed(2)),
+      updated_at: new Date().toISOString()
+    };
+
+    this.updateGeoGateBadgeUi();
+    if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.applyConfig === 'function') {
+      window.FreshMarketGeoGate.applyConfig(payload);
+    }
+
+    if (!sb) {
+      if (showFeedback) this.showToast('⚠️ Supabase не подключен', 'warning');
+      return false;
+    }
+
+    try {
+      const { error } = await sb
+        .from('service_settings')
+        .upsert({
+          key: 'geo_gate',
+          value: payload,
+          description: 'Ограничение доступа к витрине по геолокации (центр зоны и максимальный радиус в км)',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'key' });
+
+      if (error) {
+        console.warn('[Admin] Failed to save geo_gate to service_settings:', error);
+        if (showFeedback) this.showToast('❌ Не удалось сохранить настройки Geo-Gate', 'error');
+        return false;
+      }
+
+      if (showFeedback) {
+        this.showToast(
+          enabled
+            ? `✅ Geo-Gate включён (радиус ${payload.radius_km} км)`
+            : '✅ Geo-Gate отключён — витрина открыта без гео-ограничения',
+          'success'
+        );
+      }
+      return true;
+    } catch (err) {
+      console.warn('[Admin] geo_gate upsert exception:', err);
+      if (showFeedback) this.showToast('❌ Ошибка сохранения настроек Geo-Gate', 'error');
+      return false;
+    }
+  }
+
   async saveSettings() {
     const sb = window.supabaseClient || this.sb;
 
@@ -2100,6 +2218,9 @@ class App {
         await this.saveKhrRate(rateVal);
       }
     }
+
+    // 1.5. Geo-Gate Access Control (Public -> service_settings)
+    await this.saveGeoGateSettings(false);
 
     // 2. Service & Pricing Rules (Public -> service_settings)
     const serviceFeePercent = Number(parseFloat(this.settingServiceFeePercent?.value || 10).toFixed(2));

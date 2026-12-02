@@ -572,5 +572,21 @@
     "rights_contact_wa": "WhatsApp:",
     "rights_contact_email": "Email:",
     "footer_note": "{brand} • Honest morning market produce delivered by your personal concierge"
+  },
+  "geo_gate": {
+    "checking_title": "Checking your location",
+    "checking_desc": "Verifying whether the app is available in your current service area.",
+    "prompt_title": "Enable location access",
+    "prompt_desc": "Please confirm your current location to use the app. The storefront is unavailable without location access.",
+    "btn_enable": "Enable location",
+    "denied_title": "Location access denied",
+    "denied_desc": "This app requires active location access within the supported service area.",
+    "denied_hint": "Allow location access for this site in your browser or device settings, then reload the page.",
+    "unavailable_title": "Could not determine location",
+    "unavailable_desc": "Make sure Location Services (GPS) are enabled on your device and try again.",
+    "out_of_zone_title": "Service unavailable in your area",
+    "out_of_zone_desc": "You are currently outside our active service area. The app is only available within the supported radius.",
+    "out_of_zone_distance": "Distance to service center: {distance} km (maximum {radius} km)",
+    "privacy_link": "How we handle location data →"
   }
 }

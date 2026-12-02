@@ -3,7 +3,7 @@
  * Strategy: Network-First with Cache Fallback for offline resilience
  */
 
-const CACHE_NAME = 'freshmarket-shop-v1.5.64';
+const CACHE_NAME = 'freshmarket-shop-v1.5.74';
 const STATIC_ASSETS = [
   './shop.html',
   './privacy-geodata.html',
@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
   './js/shared/forms.js',
   './js/shared/i18n.js',
   './js/shared/qty-selector.js',
+  './js/shared/geo-gate.js',
   './js/shop.js',
   './locales/ru.json',
   './locales/ua.json',
@@ -83,6 +84,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
+  // Never intercept cross-origin requests (Supabase API, OSRM, Nominatim, CDN)
+  if (url.origin !== self.location.origin) return;
+
   // STRICT ISOLATION: Never intercept admin or workbench requests!
   if (url.pathname.includes('/admin') || url.pathname.includes('components.html')) {
     return;
@@ -93,7 +97,7 @@ self.addEventListener('fetch', (event) => {
       .then((networkResponse) => {
         // Clone and cache successful responses for local assets (skip OAuth callback URLs)
         const hasAuthQuery = url.searchParams.has('code') || url.searchParams.has('error');
-        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin && !hasAuthQuery) {
+        if (networkResponse && networkResponse.status === 200 && !hasAuthQuery) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
@@ -102,14 +106,13 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() => {
-        // Offline fallback from cache
+        // Offline fallback from cache (always resolve to a valid Response, never undefined)
         return caches.match(event.request).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
-          if (event.request.mode === 'navigate') {
-            if (url.pathname.endsWith('/shop.html')) {
-              return caches.match('./shop.html');
-            }
+          if (event.request.mode === 'navigate' && url.pathname.endsWith('/shop.html')) {
+            return caches.match('./shop.html').then((fallback) => fallback || Response.error());
           }
+          return Response.error();
         });
       })
   );

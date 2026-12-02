@@ -9,7 +9,7 @@
   <meta name="description"
     content="Personal morning shopper for dawn market produce. Direct paper vendor receipts, 10% flat fee, delivery before noon in insulated cooler packs." />
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.cloudinary.com https://res.cloudinary.com https://*.supabase.co https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr https://unpkg.com https://*.googleusercontent.com https://*.fbcdn.net https://*.facebook.com; connect-src 'self' https://nominatim.openstreetmap.org https://router.project-osrm.org https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.cloudinary.com https://res.cloudinary.com https://*.supabase.co https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr https://unpkg.com https://*.googleusercontent.com https://*.fbcdn.net https://*.facebook.com; connect-src 'self' https://*.supabase.co https://nominatim.openstreetmap.org https://router.project-osrm.org https://unpkg.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
 
   <!-- PWA & Mobile settings -->
   <link rel="manifest" href="manifest-shop.json" />
@@ -28,19 +28,21 @@
     rel="stylesheet" />
 
   <!-- Dedicated Stylesheets -->
-  <link rel="stylesheet" href="css/components.css?v=1.5.64" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.64" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.74" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.74" />
 
   <!-- Leaflet Interactive Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/shared/branding.js?v=1.5.64"></script>
-  <script src="js/shared/i18n.js?v=1.5.64"></script>
+  <script src="js/shared/utils.js?v=1.5.74"></script>
+  <script src="js/shared/branding.js?v=1.5.74"></script>
+  <script src="js/shared/i18n.js?v=1.5.74"></script>
+  <script src="js/shared/geo-gate.js?v=1.5.74"></script>
 </head>
 
-<body class="landing-body">
+<body class="landing-body geo-gate-locked">
 
   <!-- ================= TOP NAVIGATION HEADER (EXPANSIVE) ================= -->
   <header class="landing-header">
@@ -93,9 +95,12 @@
             From the morning market — straight to your door
           </h1>
 
-          <p class="section-sub" data-i18n="landing.hero.section_sub" style="white-space: pre-line;">We know how rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake up at dawn and walk through dozens of market stalls for it.
+          <p class="section-sub" data-i18n="landing.hero.section_sub" style="white-space: pre-line;">We know how
+            rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake up at dawn
+            and walk through dozens of market stalls for it.
 
-So we keep it simple: you choose your groceries in the evening, and we deliver them straight to your door the next morning.</p>
+            So we keep it simple: you choose your groceries in the evening, and we deliver them straight to your door
+            the next morning.</p>
 
           <div class="hero-actions">
             <a href="shop.html" class="btn-hero-primary">
@@ -211,15 +216,18 @@ So we keep it simple: you choose your groceries in the evening, and we deliver t
           <div class="section-head-wide">
             <div class="section-tag" data-i18n="landing.bento.section_tag">Logistics & Standards</div>
             <h2 class="section-heading" data-i18n="landing.bento.section_heading">How our morning concierge works.</h2>
-            <p class="section-sub" data-i18n="landing.bento.section_sub" style="white-space: pre-line; display: none;">We know how rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake up at dawn and walk through dozens of market stalls for it.
+            <p class="section-sub" data-i18n="landing.bento.section_sub" style="white-space: pre-line; display: none;">
+              We know how rewarding it is to cook with fresh, quality ingredients, and how you don't always want to wake
+              up at dawn and walk through dozens of market stalls for it.
 
-So we keep it simple: you choose your groceries in the evening, and we deliver them straight to your door the next morning.</p>
+              So we keep it simple: you choose your groceries in the evening, and we deliver them straight to your door
+              the next morning.</p>
           </div>
 
           <div class="bento-grid-wide grid-12">
 
             <!-- Bento 1: 2-Column Wide Photographic Card -->
-            <div class="bento-tile bento-tile-wide bento-sourcing col-6 col-md-12">
+            <div class="bento-tile bento-tile-wide bento-sourcing col-6 col-lg-12 col-md-12">
               <div class="bento-split-media">
                 <img src="assets/landing/chronicle-market.jpg" alt="Personal buyer inspecting produce in woven baskets"
                   data-i18n-alt="landing.bento.tile1_img_alt" class="bento-img" loading="lazy" />
@@ -249,7 +257,7 @@ So we keep it simple: you choose your groceries in the evening, and we deliver t
             </div>
 
             <!-- Bento 2: Cold Chain & Eco Packing -->
-            <div class="bento-tile bento-coldchain col-3 col-md-6 col-sm-12">
+            <div class="bento-tile bento-coldchain col-3 col-lg-6 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile2_tag">Eco-Packaging & Thermal Care</div>
               <h3 class="tile-title" data-i18n="landing.bento.tile2_title">Insulated boxes & biodegradable materials.
               </h3>
@@ -265,7 +273,7 @@ So we keep it simple: you choose your groceries in the evening, and we deliver t
             </div>
 
             <!-- Bento 3: 10% Flat Model -->
-            <div class="bento-tile bento-math col-3 col-md-6 col-sm-12">
+            <div class="bento-tile bento-math col-3 col-lg-6 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile3_tag">Honest Economics</div>
               <h3 class="tile-title" data-i18n="landing.bento.tile3_title">10% flat fee. Direct support for local
                 vendors.</h3>
@@ -373,12 +381,6 @@ So we keep it simple: you choose your groceries in the evening, and we deliver t
 
             </div>
 
-            <!-- Courier Guarantee Footer -->
-            <div class="map-pane-footnote">
-              <span class="footnote-live-dot"></span>
-              <span data-i18n="landing.zones.footnote">100% of zone delivery fee goes directly to the courier • Zero
-                platform surcharge</span>
-            </div>
           </div>
 
         </div>
@@ -587,14 +589,14 @@ So we keep it simple: you choose your groceries in the evening, and we deliver t
           </span>
         </div>
         <div class="footer-version col-4 col-md-12">
-          v1.5.64 • Ambient Living Leaflet Architecture
+          v1.5.74 • Ambient Living Leaflet Architecture
         </div>
       </div>
     </div>
   </footer>
 
   <!-- ================= INTERACTIVE CONTROLLER SCRIPT ================= -->
-  <script src="js/landing.js?v=1.5.64"></script>
+  <script src="js/landing.js?v=1.5.74"></script>
 </body>
 
 </html>

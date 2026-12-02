@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.64';
+const SHOP_VERSION = '1.5.74';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -86,6 +86,11 @@ class ShopApp {
     this.enableFacebookLogin = false;
     this._syncAuthCartPromise = null;
 
+    this._geoGatePendingOnboarding = false;
+    this._geoGatePendingView = null;
+    this._catalogRequested = false;
+    this._serviceSettingsPromise = null;
+
     // 0. Synchronous fast recovery of cached customer session and profile
     this.initCachedUser();
 
@@ -93,10 +98,10 @@ class ShopApp {
     this.initDomElements();
     const hasOAuthParams = this.hasOAuthCallbackParams();
     this.initSupabase();
+    this.initGeoGate();
     this.initEventListeners();
-    this.switchView(hasOAuthParams ? 'profile' : 'catalog');
+    this._geoGatePendingView = hasOAuthParams ? 'profile' : 'catalog';
     this.initOnboarding(hasOAuthParams);
-    this.loadCatalog();
     this.updateCartUi();
     this.updateHeaderUi();
     this.initServiceWorker();
@@ -371,12 +376,60 @@ class ShopApp {
             }
           } else if (row.key === 'service_rules' && row.value) {
             this.applyServiceRules(row.value);
+          } else if (row.key === 'geo_gate' && row.value) {
+            this.applyGeoGateConfig(row.value);
           }
         }
       }
     } catch (err) {
       console.debug(this.logPrefix, 'Could not fetch service_settings:', err);
     }
+  }
+
+  applyGeoGateConfig(cfg) {
+    if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.applyConfig === 'function') {
+      window.FreshMarketGeoGate.applyConfig(cfg);
+    }
+  }
+
+  isGeoGateBlocked() {
+    return Boolean(window.FreshMarketGeoGate && window.FreshMarketGeoGate.isBlocked());
+  }
+
+  initGeoGate() {
+    if (!window.FreshMarketGeoGate || typeof window.FreshMarketGeoGate.init !== 'function') {
+      if (!this._catalogRequested) {
+        this.loadCatalog();
+      }
+      return;
+    }
+
+    window.FreshMarketGeoGate.init({
+      externalConfigPromise: this._serviceSettingsPromise,
+      onLock: () => {
+        if (this.onboardingOverlay && this.onboardingOverlay.style.display !== 'none') {
+          this.onboardingOverlay.style.display = 'none';
+          this._geoGatePendingOnboarding = true;
+          if (typeof this.updateModalOpenState === 'function') {
+            this.updateModalOpenState();
+          }
+        }
+      },
+      onUnlock: () => {
+        if (!this._catalogRequested) {
+          this.loadCatalog();
+        }
+        if (this._geoGatePendingView) {
+          const targetView = this._geoGatePendingView;
+          this._geoGatePendingView = null;
+          this.switchView(targetView);
+        }
+        if (this._geoGatePendingOnboarding) {
+          this._geoGatePendingOnboarding = false;
+          this.openOnboarding();
+        }
+      }
+    });
   }
 
   applyServiceRules(rules) {
@@ -411,7 +464,7 @@ class ShopApp {
   }
 
   setupRealtimeServiceSettingsSync() {
-    if (!this.sb) return;
+    if (!this.sb || !navigator.onLine) return;
     try {
       if (this.realtimeServiceSettingsChannel) {
         this.sb.removeChannel(this.realtimeServiceSettingsChannel);
@@ -428,6 +481,15 @@ class ShopApp {
         .subscribe();
     } catch (e) {
       console.debug(this.logPrefix, 'Realtime service_settings subscription error:', e);
+    }
+  }
+
+  teardownRealtimeServiceSettingsSync() {
+    if (this.realtimeServiceSettingsChannel && this.sb) {
+      try {
+        this.sb.removeChannel(this.realtimeServiceSettingsChannel);
+      } catch (_) {}
+      this.realtimeServiceSettingsChannel = null;
     }
   }
 
@@ -557,7 +619,7 @@ class ShopApp {
 
         // 2. Deterministic auth bootstrap: exchange OAuth callback first, else restore session
         this.bootstrapAuthSession();
-        this.loadServiceSettings();
+        this._serviceSettingsPromise = this.loadServiceSettings();
         this.setupRealtimeServiceSettingsSync();
       } catch (err) {
         console.warn(this.logPrefix, 'Supabase client init error:', err);
@@ -980,7 +1042,7 @@ class ShopApp {
   }
 
   setupRealtimeProfileSync() {
-    if (!this.sb || !this.currentUser) return;
+    if (!this.sb || !this.currentUser || !navigator.onLine) return;
     if (this.realtimeCartChannel) {
       try {
         this.sb.removeChannel(this.realtimeCartChannel);
@@ -1049,7 +1111,7 @@ class ShopApp {
   }
 
   setupRealtimeOrdersSync() {
-    if (!this.sb || !this.currentUser) return;
+    if (!this.sb || !this.currentUser || !navigator.onLine) return;
     if (this.realtimeOrdersChannel) {
       try {
         this.sb.removeChannel(this.realtimeOrdersChannel);
@@ -1523,16 +1585,33 @@ class ShopApp {
     // Online/Offline status
     window.addEventListener('online', () => {
       this.showToast(window.i18n ? window.i18n.t('toasts.network_restored') : '🟢 Сеть восстановлена: обновляем каталог...');
-      this.loadCatalog();
+      this.loadServiceSettings();
+      this.setupRealtimeServiceSettingsSync();
+      if (this.currentUser) {
+        this.setupRealtimeProfileSync();
+        this.setupRealtimeOrdersSync();
+      }
+      if (!this.isGeoGateBlocked()) {
+        this.loadCatalog();
+      }
     });
 
     window.addEventListener('offline', () => {
+      this.teardownRealtimeServiceSettingsSync();
+      this.teardownRealtimeProfileSync();
+      this.teardownRealtimeOrdersSync();
       this.showToast(window.i18n ? window.i18n.t('toasts.network_lost') : '📡 Потеряно соединение с интернетом');
-      this.showOfflineState();
+      if (!this.isGeoGateBlocked()) {
+        this.showOfflineState();
+      }
     });
   }
 
   switchView(viewName) {
+    if (this.isGeoGateBlocked()) {
+      this._geoGatePendingView = viewName;
+      return;
+    }
     if (viewName === 'orders' && !this.isUserAuthenticated()) {
       viewName = 'catalog';
     }
@@ -1629,7 +1708,11 @@ class ShopApp {
   initOnboarding(skipAutoOpen = false) {
     const hideOnboarding = localStorage.getItem('freshmarket_hide_onboarding') === 'true';
     if (!skipAutoOpen && !hideOnboarding && this.onboardingOverlay) {
-      this.openOnboarding();
+      if (!this.isGeoGateBlocked()) {
+        this.openOnboarding();
+      } else {
+        this._geoGatePendingOnboarding = true;
+      }
     }
 
     if (this.btnSkipOnboarding) {
@@ -1697,6 +1780,10 @@ class ShopApp {
   }
 
   openOnboarding() {
+    if (this.isGeoGateBlocked()) {
+      this._geoGatePendingOnboarding = true;
+      return;
+    }
     this.setSlide(0);
     if (this.chkDontShowOnboarding) {
       this.chkDontShowOnboarding.checked = false;
@@ -1752,9 +1839,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.64', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.64', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.64', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.74', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.74', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.74', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -1837,6 +1924,8 @@ class ShopApp {
   }
 
   async loadCatalog() {
+    if (this.isGeoGateBlocked()) return;
+    this._catalogRequested = true;
     this.showLoadingState();
 
     // 1. Check network connectivity
@@ -4242,7 +4331,7 @@ class ShopApp {
   }
 
   async loadOrders(silent = false) {
-    if (!this.ordersModalBody) return;
+    if (!this.ordersModalBody || this.isGeoGateBlocked()) return;
     if (!this.isUserAuthenticated()) {
       this.switchView('catalog');
       return;
@@ -4780,7 +4869,7 @@ class ShopApp {
   }
 
   renderProfileView() {
-    if (!this.authModalBody) return;
+    if (!this.authModalBody || this.isGeoGateBlocked()) return;
 
     const t = (key, fallback) => (window.i18n ? window.i18n.t(key) : fallback);
 

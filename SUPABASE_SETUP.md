@@ -1016,4 +1016,7 @@ CREATE TABLE IF NOT EXISTS products (
 3. **Миграция аудита v5 (`20261201000000_audit_v5_security_and_consistency.sql`) и Edge Functions:**
    * Примените миграцию `supabase/migrations/20261201000000_audit_v5_security_and_consistency.sql` в **SQL Editor** (RLS скрытых товаров `is_visible = true`, защита `create_order()`, `FOR UPDATE` в `cancel_order()`, префикс `RP-`, нормализация 4 legacy-форм).
    * После обновления кода переразверните Edge Functions (`admin-settings`, `cloudinary-destroy`, `gemini-vision`), чтобы вступили в силу исправления CORS (`GET, PUT`), регистронезависимой проверки папки `FreshMarket/` и валидации `mimeType`.
+4. **Геолокационный доступ витрины Geo-Gate (`20261201020000_geo_gate_settings.sql`):**
+   * Примените миграцию `supabase/migrations/20261201020000_geo_gate_settings.sql` в **SQL Editor** — она создаст запись `geo_gate` в `public.service_settings` (`enabled: true`, центр `10.6120, 104.1780`, радиус `12 км`) и добавит `public.service_settings` в публикацию `supabase_realtime`.
+   * После применения управлять включением/выключением Geo-Gate, центром зоны и радиусом можно напрямую из админки (*Настройки → Геолокационный доступ (Geo-Gate)*). Ограничение действует на все разделы приложения (лендинг `index.html`, витрину `shop.html`, панель закупщика `admin/index.html` и стенд `components.html`); открытой всегда остаётся только политика конфиденциальности геоданных `privacy-geodata.html`.
 

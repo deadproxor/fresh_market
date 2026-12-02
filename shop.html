@@ -39,17 +39,18 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <!-- Master Design System Components & Shop Dedicated Styles -->
-  <link rel="stylesheet" href="css/components.css?v=1.5.64" />
-  <link rel="stylesheet" href="css/shop.css?v=1.5.64" />
-  <script src="js/shared/utils.js?v=1.5.64"></script>
-  <script src="js/shared/branding.js?v=1.5.64"></script>
-  <script src="js/shared/categories.js?v=1.5.64"></script>
-  <script src="js/shared/forms.js?v=1.5.64"></script>
-  <script src="js/shared/i18n.js?v=1.5.64"></script>
-  <script src="js/shared/qty-selector.js?v=1.5.64"></script>
+  <link rel="stylesheet" href="css/components.css?v=1.5.74" />
+  <link rel="stylesheet" href="css/shop.css?v=1.5.74" />
+  <script src="js/shared/utils.js?v=1.5.74"></script>
+  <script src="js/shared/branding.js?v=1.5.74"></script>
+  <script src="js/shared/categories.js?v=1.5.74"></script>
+  <script src="js/shared/forms.js?v=1.5.74"></script>
+  <script src="js/shared/i18n.js?v=1.5.74"></script>
+  <script src="js/shared/qty-selector.js?v=1.5.74"></script>
+  <script src="js/shared/geo-gate.js?v=1.5.74"></script>
 </head>
 
-<body>
+<body class="geo-gate-locked">
   <!-- PWA Startup Splash Screen -->
   <div id="splashScreen" class="splash-screen">
     <div class="splash-content">
@@ -58,7 +59,44 @@
       </div>
       <div class="splash-title" data-i18n="splash.title" data-brand-name>Riper</div>
       <div class="splash-subtitle" data-i18n="splash.subtitle" data-brand-slogan>Доставка свежих продуктов</div>
-      <div class="splash-version" id="splashVersion">v1.5.64</div>
+      <div class="splash-version" id="splashVersion">v1.5.74</div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Geolocation Access Gate (Blocks shop.html until location verified) -->
+  <div id="geoGateOverlay" class="geo-gate-overlay" role="dialog" aria-modal="true" aria-labelledby="geoGateTitle">
+    <div class="geo-gate-card" id="geoGateCard" data-geo-state="checking">
+      <div class="geo-gate-top">
+        <div class="geo-gate-brand">
+          <span class="geo-gate-logo" data-brand-logo="header">🥬</span>
+          <span data-brand-name>Riper</span>
+        </div>
+        <div id="geoGateLangPicker" data-lang-picker></div>
+      </div>
+
+      <div class="geo-gate-indicator" id="geoGateIndicator" aria-hidden="true">
+        <span class="geo-gate-spinner"></span>
+      </div>
+
+      <h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title">Проверяем местоположение</h2>
+      <p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc">
+        Определяем, доступно ли приложение в вашей текущей зоне обслуживания.
+      </p>
+
+      <div class="geo-gate-distance-pill" id="geoGateDistance" style="display: none;"></div>
+      <div class="geo-gate-hint" id="geoGateHint" style="display: none;"></div>
+
+      <div class="geo-gate-actions" id="geoGateActions" style="display: none;">
+        <button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">
+          Включить геолокацию
+        </button>
+      </div>
+
+      <div class="geo-gate-footer">
+        <a href="privacy-geodata.html" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">
+          Как мы обрабатываем геоданные →
+        </a>
+      </div>
     </div>
   </div>
 
@@ -658,7 +696,7 @@
   </div>
 
   <!-- Shop Application Logic -->
-  <script src="js/shop.js?v=1.5.64"></script>
+  <script src="js/shop.js?v=1.5.74"></script>
 </body>
 
 </html>

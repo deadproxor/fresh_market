@@ -24,13 +24,13 @@
     rel="stylesheet" />
 
   <!-- Master Design System, Catalog & Admin Styles -->
-  <link rel="stylesheet" href="../css/components.css?v=1.5.64" />
-  <link rel="stylesheet" href="../css/products.css?v=1.5.64" />
-  <link rel="stylesheet" href="../css/admin.css?v=1.5.64" />
-  <script src="../js/shared/branding.js?v=1.5.64"></script>
+  <link rel="stylesheet" href="../css/components.css?v=1.5.74" />
+  <link rel="stylesheet" href="../css/products.css?v=1.5.74" />
+  <link rel="stylesheet" href="../css/admin.css?v=1.5.74" />
+  <script src="../js/shared/branding.js?v=1.5.74"></script>
 </head>
 
-<body>
+<body class="geo-gate-locked">
   <!-- PWA Startup Splash Screen -->
   <div id="splashScreen" class="splash-screen">
     <div class="splash-content">
@@ -38,7 +38,7 @@
         <span class="splash-icon">🌱</span>
       </div>
       <div class="splash-title" data-brand-admin-title>Riper Admin</div>
-      <div class="splash-version" id="splashVersion">v1.5.64</div>
+      <div class="splash-version" id="splashVersion">v1.5.74</div>
     </div>
   </div>
 
@@ -340,6 +340,60 @@
                 </button>
               </div>
 
+            </div>
+          </div>
+
+          <!-- 1.5. SECTION: GEO-GATE ACCESS CONTROL (Collapsed) -->
+          <div class="settings-section is-collapsed" id="settingsSectionGeoGate">
+            <div class="settings-section-header">
+              <div class="settings-section-title">
+                <span>Геолокационный доступ (Geo-Gate)</span>
+              </div>
+              <div class="settings-section-header-right">
+                <span class="badge badge-success" id="geoGateBadge">Вкл • 12 км</span>
+                <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть"
+                  aria-label="Свернуть / Развернуть">
+                  <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="settings-section-body">
+              <label class="geo-gate-toggle-row" for="settingGeoGateEnabled">
+                <span class="geo-gate-toggle-copy">
+                  <span class="geo-gate-toggle-title">Требовать геолокацию при входе в приложение</span>
+                  <span class="geo-gate-toggle-sub">Если геолокация выключена или пользователь находится дальше заданного радиуса от центра, все разделы приложения (кроме политики геоданных) блокируются.</span>
+                </span>
+                <span class="geo-gate-switch">
+                  <input type="checkbox" id="settingGeoGateEnabled" checked />
+                  <span class="geo-gate-switch-slider"></span>
+                </span>
+              </label>
+
+              <div class="form-group" style="margin-top: 12px;">
+                <label class="field-label" for="settingGeoGateRadius">Максимальный радиус от центра (км)</label>
+                <input type="number" id="settingGeoGateRadius" class="text-input" min="1" max="500" step="0.5"
+                  value="12" placeholder="12" />
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label class="field-label" for="settingGeoGateLat">Широта центра (Lat)</label>
+                  <input type="number" id="settingGeoGateLat" class="text-input" step="0.0001"
+                    value="10.6120" placeholder="10.6120" />
+                </div>
+                <div class="form-group">
+                  <label class="field-label" for="settingGeoGateLng">Долгота центра (Lng)</label>
+                  <input type="number" id="settingGeoGateLng" class="text-input" step="0.0001"
+                    value="104.1780" placeholder="104.1780" />
+                </div>
+              </div>
+
+              <button type="button" class="btn-settings-action" id="btnSaveGeoGate" style="width: 100%;">
+                Сохранить настройки Geo-Gate
+              </button>
             </div>
           </div>
 
@@ -1043,12 +1097,13 @@
     crossorigin="anonymous"></script>
 
   <!-- Core Scripts -->
-  <script src="../js/shared/utils.js?v=1.5.64"></script>
-  <script src="../js/shared/categories.js?v=1.5.64"></script>
-  <script src="../js/shared/forms.js?v=1.5.64"></script>
-  <script src="../js/shared/qty-selector.js?v=1.5.64"></script>
-  <script src="js/admin-catalog.js?v=1.5.64"></script>
-  <script src="js/admin-auth.js?v=1.5.64"></script>
+  <script src="../js/shared/utils.js?v=1.5.74"></script>
+  <script src="../js/shared/geo-gate.js?v=1.5.74"></script>
+  <script src="../js/shared/categories.js?v=1.5.74"></script>
+  <script src="../js/shared/forms.js?v=1.5.74"></script>
+  <script src="../js/shared/qty-selector.js?v=1.5.74"></script>
+  <script src="js/admin-catalog.js?v=1.5.74"></script>
+  <script src="js/admin-auth.js?v=1.5.74"></script>
 </body>
 
 </html>

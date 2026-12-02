@@ -3,7 +3,7 @@
  * Strategy: Network-First with Cache Fallback for offline market resilience
  */
 
-const CACHE_NAME = 'freshmarket-admin-v1.5.64';
+const CACHE_NAME = 'freshmarket-admin-v1.5.74';
 // Scope of /admin/sw-admin.js is /admin/, so pre-cache admin-scoped assets only
 const STATIC_ASSETS = [
   './index.html',
@@ -45,13 +45,13 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) return;
 
   const url = new URL(event.request.url);
-  // Only handle admin scope requests
-  if (!url.pathname.includes('/admin')) return;
+  // Never intercept cross-origin requests; only handle admin scope requests
+  if (url.origin !== self.location.origin || !url.pathname.includes('/admin')) return;
 
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
+        if (networkResponse && networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
@@ -63,8 +63,9 @@ self.addEventListener('fetch', (event) => {
         return caches.match(event.request).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
           if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.match('./index.html').then((fallback) => fallback || Response.error());
           }
+          return Response.error();
         });
       })
   );

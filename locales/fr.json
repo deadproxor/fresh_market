@@ -572,5 +572,21 @@
     "rights_contact_wa": "WhatsApp :",
     "rights_contact_email": "E-mail :",
     "footer_note": "{brand} • Conciergerie matinale de produits frais livrés à votre porte"
+  },
+  "geo_gate": {
+    "checking_title": "Vérification de votre position",
+    "checking_desc": "Nous vérifions si l’application est disponible dans votre zone de service.",
+    "prompt_title": "Activez la géolocalisation",
+    "prompt_desc": "Veuillez confirmer votre position actuelle pour utiliser l’application. La boutique est inaccessible sans géolocalisation.",
+    "btn_enable": "Activer la géolocalisation",
+    "denied_title": "Accès à la position refusé",
+    "denied_desc": "L’application fonctionne uniquement avec la géolocalisation activée dans la zone de service.",
+    "denied_hint": "Autorisez l’accès à la position pour ce site dans les paramètres de votre navigateur ou appareil, puis rechargez la page.",
+    "unavailable_title": "Impossible de déterminer votre position",
+    "unavailable_desc": "Assurez-vous que les services de localisation (GPS) sont activés sur votre appareil et réessayez.",
+    "out_of_zone_title": "Service indisponible dans votre zone",
+    "out_of_zone_desc": "Vous vous trouvez en dehors de la zone de service actuelle. L’application est réservée au rayon autorisé.",
+    "out_of_zone_distance": "Distance du centre de zone : {distance} km (maximum {radius} km)",
+    "privacy_link": "Comment nous traitons les données de localisation →"
   }
 }
