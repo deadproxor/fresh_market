@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.74';
+const SHOP_VERSION = '1.5.77';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -573,10 +573,8 @@ class ShopApp {
   }
 
   initSupabase() {
-    const fallbackUrl = window.FreshMarketConfig?.SUPABASE_URL || '';
-    const fallbackKey = window.FreshMarketConfig?.SUPABASE_ANON_KEY || '';
-    const sbUrl = localStorage.getItem('freshmarket_supabase_url') || fallbackUrl;
-    const sbKey = localStorage.getItem('freshmarket_supabase_key') || fallbackKey;
+    const sbUrl = window.FreshMarketConfig?.SUPABASE_URL || '';
+    const sbKey = window.FreshMarketConfig?.SUPABASE_ANON_KEY || '';
     if (sbUrl && sbKey && window.supabase) {
       try {
         this.sb = window.supabase.createClient(sbUrl, sbKey, {
@@ -1839,9 +1837,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.74', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.74', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.74', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.77', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.77', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.77', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -3217,7 +3215,7 @@ class ShopApp {
       this.currentDeliveryFee = zoneInfo.fee;
       this.currentDeliveryDistance = approxRoadKm;
       this.updateDeliveryMapBadge(zoneInfo, approxRoadKm);
-    } else if (activeAddrVal.length >= 5 && !this.currentDeliveryFee) {
+    } else if (activeAddrVal.length >= 5 && (this.currentDeliveryFee === undefined || this.currentDeliveryFee === null)) {
       // Manual text address without GPS coordinates defaults to Zone 2 ($2.00) per server rule
       this.currentDeliveryZone = 'zone_2';
       this.currentDeliveryFee = 2.00;
@@ -3534,13 +3532,18 @@ class ShopApp {
       }
     }
 
+    const zoneFeeNum = Number.isFinite(Number(zoneInfo.fee)) ? Number(zoneInfo.fee) : 1.00;
+    const zone3FeeNum = Number.isFinite(Number(window.DELIVERY_ZONES?.zone_3?.fee))
+      ? Number(window.DELIVERY_ZONES.zone_3.fee)
+      : 3.50;
+
     if (badgeText) {
       if (zoneInfo.isBlocked) {
         badgeText.textContent = `${zoneName}${infoStr}`;
       } else if (zoneInfo.isOutsideCity) {
         badgeText.textContent = `${zoneName}${infoStr}`;
       } else {
-        const feeStr = `$${Number(zoneInfo.fee || 1).toFixed(2)}`;
+        const feeStr = `$${zoneFeeNum.toFixed(2)}`;
         badgeText.textContent = `${zoneName} (${feeStr})${infoStr}`;
       }
     }
@@ -3549,9 +3552,9 @@ class ShopApp {
       if (zoneInfo.isBlocked) {
         cartZoneBadge.textContent = zoneName;
       } else if (zoneInfo.isOutsideCity) {
-        cartZoneBadge.textContent = `${zoneName} • $3.50+`;
+        cartZoneBadge.textContent = `${zoneName} • $${zone3FeeNum.toFixed(2)}+`;
       } else {
-        const feeStr = `$${Number(zoneInfo.fee || 1).toFixed(2)}`;
+        const feeStr = `$${zoneFeeNum.toFixed(2)}`;
         cartZoneBadge.textContent = `${zoneName} • ${feeStr}`;
       }
     }
@@ -3981,11 +3984,11 @@ class ShopApp {
       return;
     }
 
-    // Client Pre-Validation: Rate Limit check (2 minutes) from local timestamp
+    // Client Pre-Validation: Rate Limit check (60 seconds) from local timestamp
     const lastOrderTime = parseInt(localStorage.getItem('freshmarket_last_order_timestamp') || '0', 10);
     const now = Date.now();
-    if (lastOrderTime && (now - lastOrderTime) < 120000) {
-      const friendly = this.getFriendlyErrorMessage({ message: 'Rate limit exceeded: please wait 2 minutes between orders' });
+    if (lastOrderTime && (now - lastOrderTime) < 60000) {
+      const friendly = this.getFriendlyErrorMessage({ message: 'Rate limit exceeded: please wait 60 seconds between orders' });
       this.showAlertDialog(friendly);
       return;
     }
@@ -4072,7 +4075,9 @@ class ShopApp {
 
     // Determine delivery zone & fee automatically
     let deliveryZoneId = this.currentDeliveryZone || 'zone_1';
-    let deliveryFee = this.currentDeliveryFee || 1.00;
+    let deliveryFee = (typeof this.currentDeliveryFee === 'number' && Number.isFinite(this.currentDeliveryFee))
+      ? this.currentDeliveryFee
+      : 1.00;
     let initialStatus = 'pending';
 
     if (typeof effectiveDistanceKm === 'number') {
@@ -4235,7 +4240,7 @@ class ShopApp {
             orderPayload.target_delivery_date = rpcData.target_delivery_date;
           }
         } else {
-          if (rpcErr?.code === 'P0001' || /limit|reached|wait|exceeded/i.test(rpcErr?.message || '')) {
+          if (rpcErr) {
             businessError = rpcErr;
           }
           throw rpcErr || new Error('RPC create_order failed');
@@ -4244,13 +4249,18 @@ class ShopApp {
         syncErrorMsg = 'Нет подключения к базе данных';
       }
     } catch (err) {
-      if (err?.code !== 'P0001' && !/limit|reached|wait|exceeded/i.test(err?.message || '')) {
-        console.debug(this.logPrefix, 'Checkout Supabase error:', err);
-      }
-      syncErrorMsg = err?.message || 'Сбой соединения с базой';
-      if (!businessError && (err?.code === 'P0001' || /limit|reached|wait|exceeded/i.test(err?.message || ''))) {
+      const errMsg = String(err?.message || '');
+      const isNetworkFailure = !navigator.onLine || (
+        err instanceof TypeError && !err?.code && !err?.status
+      ) || (!err?.code && /failed to fetch|networkerror|load failed|network request failed|abort|timeout/i.test(errMsg));
+
+      if (!isNetworkFailure && !businessError) {
         businessError = err;
       }
+      if (err?.code !== 'P0001' && !/limit|reached|wait|exceeded/i.test(errMsg)) {
+        console.debug(this.logPrefix, 'Checkout Supabase error:', err);
+      }
+      syncErrorMsg = errMsg || 'Сбой соединения с базой';
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       this.nightCutoffConfirmed = false;
@@ -4409,10 +4419,10 @@ class ShopApp {
         return;
       }
 
-      // Если предыдущая попытка синхронизации вернула ограничение частоты и 2 минуты еще не прошли — ждем
+      // Если предыдущая попытка синхронизации вернула ограничение частоты и 60 секунд ещё не прошли — ждём
       const lastOrderTime = parseInt(localStorage.getItem('freshmarket_last_order_timestamp') || '0', 10);
       const now = Date.now();
-      if (lastOrderTime && (now - lastOrderTime) < 120000 && pendingOrders.some(o => o.sync_error && /rate limit/i.test(o.sync_error))) {
+      if (lastOrderTime && (now - lastOrderTime) < 60000 && pendingOrders.some(o => o.sync_error && /rate limit/i.test(o.sync_error))) {
         return;
       }
 
@@ -4830,7 +4840,10 @@ class ShopApp {
     const dbServiceFee = Number(order?.service_fee || 0);
     const orderPercent = typeof order?.service_percent === 'number' ? order.service_percent : (typeof this.serviceFeePercent === 'number' ? this.serviceFeePercent : 10);
     const serviceFeeUsd = (dbActualMarket > 0 && dbServiceFee > 0) ? dbServiceFee : Number((marketTotalUsd * (orderPercent / 100.0)).toFixed(2));
-    const deliveryFeeUsd = Number(order?.delivery_fee || 1.00);
+    const rawDeliveryFee = order?.delivery_fee;
+    const deliveryFeeUsd = (rawDeliveryFee !== null && rawDeliveryFee !== undefined && rawDeliveryFee !== '' && Number.isFinite(Number(rawDeliveryFee)))
+      ? Number(rawDeliveryFee)
+      : 1.00;
     const grandTotalUsd = Number((marketTotalUsd + serviceFeeUsd + deliveryFeeUsd).toFixed(2));
 
     // If actual market receipt total is registered, no unknown items remain in totals
@@ -4881,7 +4894,7 @@ class ShopApp {
     const appOfflineHint = t('profile.app_offline_hint', 'Быстрый доступ к каталогу и сохраненным контактам даже при нестабильной связи.');
     const aboutTitle = t('profile.about_title', `О сервисе ${brandName}`);
     const rulesSchedule = t('profile.rules_schedule', '⏰ Приём заказов до 23:00 • Доставка 9:00–12:00');
-    const rulesPricing = t('profile.rules_pricing', '🧾 Оплата: Чеки с рынка + сервисный сбор 10% + доставка ($1 / $2 / $3)');
+    const rulesPricing = t('profile.rules_pricing', '🧾 Оплата: Чеки с рынка + сервисный сбор 10% + доставка ($1 / $2 / $3.50)');
     const accountTitle = t('profile.account_title', 'Аккаунт и вход');
     const statusOnline = t('profile.status_online', 'В сети');
     const statusGuest = t('profile.status_guest', 'Гость');
@@ -6528,10 +6541,16 @@ class ShopApp {
         message: window.i18n ? window.i18n.t('dialogs.max_pending_desc') : 'У вас уже есть 5 активных заказов, которые ожидают утренней закупки на рынке. Новые заказы можно будет оформить после доставки текущих.'
       };
     }
-    if (/rate limit|exceeded.*minutes|wait.*minutes|between orders/i.test(rawMsg)) {
+    if (/rate limit|exceeded.*(?:minutes|seconds)|wait.*(?:minutes|seconds)|between orders/i.test(rawMsg)) {
       return {
         title: window.i18n ? window.i18n.t('dialogs.rate_limit_title') : 'Подождите немного',
-        message: window.i18n ? window.i18n.t('dialogs.rate_limit_desc') : 'Вы недавно отправили заказ. Пожалуйста, подождите 2 минуты перед отправкой следующей заявки.'
+        message: window.i18n ? window.i18n.t('dialogs.rate_limit_desc') : 'Вы недавно отправили заказ. Пожалуйста, подождите 60 секунд перед отправкой следующей заявки.'
+      };
+    }
+    if (/authentication required|jwt|token.*expired|unauthorized|not authenticated|PGRST301/i.test(rawMsg)) {
+      return {
+        title: window.i18n ? window.i18n.t('dialogs.generic_error_title') : 'Внимание',
+        message: window.i18n ? window.i18n.t('toasts.auth_required', 'Сессия входа истекла. Войдите в профиль заново и повторите отправку заказа.') : 'Сессия входа истекла. Войдите в профиль заново и повторите отправку заказа.'
       };
     }
     if (/customer name|delivery address|phone|contacts|required field/i.test(rawMsg)) {

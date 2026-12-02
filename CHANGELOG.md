@@ -1681,6 +1681,18 @@ flowchart TD
   * **Пересчёт карты на лендинге (`js/landing.js`):** после разблокировки и возврата секций в поток `onUnlock` заново вычисляет размер и центр камеры Leaflet (`invalidateSize` + `setView(getFramerCamera())`). Версии синхронизированы до `v1.5.73`.
 * [x] **Адаптивная сетка Bento-карточек лендинга в диапазоне `769px – 1080px` (v1.5.74 Landing):**
   * **Симметричная ширина 6 + 6 (`index.html`):** карточкам секции `.bento-grid-wide` добавлены классы `col-lg-12` (первая широкая карточка) и `col-lg-6` (две нижние карточки `bento-coldchain` и `bento-math`), благодаря чему на экранах от `769px` до `1080px` две нижние карточки заполняют всю ширину строки (по 6 из 12 колонок каждая) вместо узкого полурядного блока `3 + 3`. Версии синхронизированы до `v1.5.74`.
+* [x] **Этап 1 исправлений аудита: сохранность корзины, защита токенов, Geo-Gate админки и расчёты (v1.5.75 Shop, Admin & i18n):**
+  * **Сохранность корзины при серверных ошибках (`js/shop.js`):** в `handleCheckoutSubmit()` сбои сервера (`401` / истёкший JWT / ошибки валидации БД) отделены от реальных сетевых обрывов — корзина больше не очищается при отказе сервера. Добавлено понятное сообщение об истёкшей сессии в `getFriendlyErrorMessage()`.
+  * **Защита Supabase URL и админ-токена (`js/shop.js`, `admin/js/admin-catalog.js`):** витрина использует только `FreshMarketConfig`; в `admin-catalog.js` URL проверяется через `isValidSupabaseUrl()` в `getActiveStorage()`, `testSupabaseConnection()`, `migrateLocalToSupabase()` и `syncDatabaseFromDictionary()`, а `access_token` администратора передаётся `SupabaseAdapter` только при совпадении с каноническим проектом.
+  * **Отложенная загрузка каталога в админке (`admin/js/admin-catalog.js`):** `ProductCatalogApp` ожидает прохождения `FreshMarketGeoGate` перед запросом каталога.
+  * **Точность расчётов и безопасность `i18n` (`js/shop.js`, `admin/js/admin-auth.js`, `js/shared/i18n.js`):** корректная обработка нулевой стоимости доставки (`$0.00`), динамический тариф зоны 3 из `DELIVERY_ZONES`, и HTML-экранирование параметров при подстановке в `[data-i18n-html]`. Версии синхронизированы до `v1.5.75`.
+* [x] **Этап 2 исправлений аудита: единый rate-limit 60с, модели Gemini, очистка Edge Functions и SW (v1.5.76):**
+  * **Удаление неиспользуемой Edge Function `admin-settings`:** удалена папка `supabase/functions/admin-settings/` и шаг деплоя в `.github/workflows/deploy-edge-functions.yml`.
+  * **Единый rate-limit 60 секунд (`js/shop.js`, `locales/{ru,ua,en,fr,km}.json`, `supabase/migrations/20261202000000_rate_limit_60s.sql`):** серверный и клиентский интервал между заказами согласован на `60 секунд`, обновлены переводы `dialogs.rate_limit_desc` во всех 5 локалях.
+  * **Модели Gemini и Service Worker (`admin/index.html`, `admin/js/admin-catalog.js`, `sw-shop.js`):** селектор `#settingModel` в админке и `ALLOWED_GEMINI_MODELS` полностью синхронизированы с `ALLOWED_MODELS` Edge Function `gemini-vision`; из `STATIC_ASSETS` в `sw-shop.js` убрана недоступная для его scope `privacy-geodata.html`. Версии синхронизированы до `v1.5.76`.
+* [x] **Этап 3 исправлений аудита: актуализация тарифа зоны 3 и политики геоданных (v1.5.77 Shop, Privacy & Locales):**
+  * **Тариф зоны 3 (`js/shop.js`, `locales/{ru,ua,en,fr,km}.json`):** в описании правил оплаты `profile.rules_pricing` значение тарифа зоны 3 приведено к единому `$3.50` во всех 5 языковых версиях.
+  * **Политика геоданных (`privacy-geodata.html`, `locales/{ru,ua,en,fr,km}.json`):** текст `privacy_geodata.osm_ip_note` обновлён во всех 5 локалях с учётом проверки геолокации при входе в приложение (Geo-Gate) и выбора точки доставки на карте. Версии синхронизированы до `v1.5.77`.
 
 
 

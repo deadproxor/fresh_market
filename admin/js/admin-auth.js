@@ -507,7 +507,7 @@ class AdminAuth {
         const safePhone = this.escapeHtml(order.customer_phone || 'нет тел.');
         const safeMessenger = order.customer_messenger ? ` • 💬 ${this.escapeHtml(order.customer_messenger)}` : '';
         const safeZone = this.escapeHtml(this.formatZone(order.delivery_zone));
-        const feeNum = Number(order.delivery_fee || 1).toFixed(2);
+        const feeNum = this.resolveDeliveryFee(order).toFixed(2);
         const safeAddress = this.escapeHtml(order.delivery_address || '—');
         const notes = order.customer_notes || order.customer_comment || '';
         const safeNotes = notes ? `<div>💬 Комментарий: <i>${this.escapeHtml(notes)}</i></div>` : '';
@@ -588,7 +588,7 @@ class AdminAuth {
         const marketTotalUsd = (dbMarketTotal > 0 && dbMarketTotal < 500) ? dbMarketTotal : Number(calcItemsUsd.toFixed(2));
         const servicePercent = typeof order.service_percent === 'number' ? order.service_percent : 10;
         const serviceFeeUsd = (dbActualMarket > 0 && Number(order.service_fee || 0) > 0) ? Number(order.service_fee) : Number((marketTotalUsd * (servicePercent / 100.0)).toFixed(2));
-        const deliveryFeeUsd = Number(order.delivery_fee || 1.00);
+        const deliveryFeeUsd = this.resolveDeliveryFee(order);
         const grandTotalUsd = Number((marketTotalUsd + serviceFeeUsd + deliveryFeeUsd).toFixed(2));
 
         let totalText = `<b>$${grandTotalUsd.toFixed(2)}</b>`;
@@ -759,6 +759,13 @@ class AdminAuth {
       zone_outside: 'Вне стандартной зоны (6–10 км)'
     };
     return map[zone] || zone || 'Зона 1: Центр ($1.00)';
+  }
+
+  resolveDeliveryFee(order) {
+    const raw = order?.delivery_fee;
+    return (raw !== null && raw !== undefined && raw !== '' && Number.isFinite(Number(raw)))
+      ? Number(raw)
+      : 1.00;
   }
 
   // ------------------------------------------------------------------------
@@ -1386,7 +1393,7 @@ class AdminAuth {
     const marketTotalUsd = Number((totalMarketKhr / khrRate).toFixed(2));
     const servicePercent = typeof order.service_percent === 'number' ? order.service_percent : 10;
     const serviceFeeUsd = Number((marketTotalUsd * (servicePercent / 100.0)).toFixed(2));
-    const deliveryFeeUsd = Number(order.delivery_fee || 1.00);
+    const deliveryFeeUsd = this.resolveDeliveryFee(order);
     const grandTotalUsd = Number((marketTotalUsd + serviceFeeUsd + deliveryFeeUsd).toFixed(2));
     const grandTotalKhr = Math.round(grandTotalUsd * khrRate);
 

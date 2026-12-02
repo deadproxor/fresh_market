@@ -143,8 +143,18 @@
      * Get translated string with fallback and parameter interpolation
      * Usage: i18n.t('cart.total_label') or i18n.t('toasts.item_added', { count: 3 })
      */
-    t(keyPath, params = null) {
+    t(keyPath, params = null, options = null) {
       if (!keyPath) return '';
+
+      const escapeParam = (val) => {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      };
 
       const getNested = (obj, path) => {
         if (!obj) return null;
@@ -182,12 +192,15 @@
           ? { ...brandTokens, ...params }
           : brandTokens;
 
+        const shouldEscape = Boolean(options && options.escapeParams);
         val = val.replace(/\{(\w+)\}/g, (match, pName) => {
-          return mergedParams[pName] !== undefined ? mergedParams[pName] : match;
+          if (mergedParams[pName] === undefined) return match;
+          return shouldEscape ? escapeParam(mergedParams[pName]) : mergedParams[pName];
         });
 
         if (brandTokens.brand && val.includes('FreshMarket')) {
-          val = val.replace(/\bFreshMarket\b/g, brandTokens.brand);
+          const safeBrand = shouldEscape ? escapeParam(brandTokens.brand) : brandTokens.brand;
+          val = val.replace(/\bFreshMarket\b/g, safeBrand);
         }
       }
 
@@ -254,7 +267,7 @@
       // innerHTML
       root.querySelectorAll('[data-i18n-html]').forEach(el => {
         const key = el.getAttribute('data-i18n-html');
-        const translated = this.t(key);
+        const translated = this.t(key, null, { escapeParams: true });
         if (translated && translated !== key) {
           el.innerHTML = translated;
         }

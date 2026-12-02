@@ -7,8 +7,16 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.74';
+const APP_VERSION = '1.5.77';
 window.APP_VERSION = APP_VERSION;
+
+const ALLOWED_GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro'
+];
 
 function getBrandLogPrefix(scope = '') {
   return window.FreshMarketBrand && typeof window.FreshMarketBrand.getLogPrefix === 'function'
@@ -473,15 +481,19 @@ class SupabaseAdapter {
 
   get headers() {
     let token = this.key;
-    try {
-      const rawSession = sessionStorage.getItem('freshmarket_admin_auth');
-      if (rawSession) {
-        const parsed = JSON.parse(rawSession);
-        if (parsed?.access_token) {
-          token = parsed.access_token;
+    const canonicalUrl = (window.FreshMarketConfig?.SUPABASE_URL || '').replace(/\/+$/, '');
+    const isCanonicalOrigin = Boolean(canonicalUrl && this.url === canonicalUrl);
+    if (isCanonicalOrigin) {
+      try {
+        const rawSession = sessionStorage.getItem('freshmarket_admin_auth');
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession);
+          if (parsed?.access_token) {
+            token = parsed.access_token;
+          }
         }
-      }
-    } catch (e) {}
+      } catch (e) {}
+    }
 
     return {
       'apikey': this.key,
@@ -681,7 +693,7 @@ function getActiveStorage() {
   const sbUrl = localStorage.getItem('freshmarket_supabase_url') || fallbackUrl;
   const sbKey = localStorage.getItem('freshmarket_supabase_key') || fallbackKey;
 
-  if (provider === 'supabase' && sbUrl && sbKey) {
+  if (provider === 'supabase' && sbUrl && sbKey && isValidSupabaseUrl(sbUrl)) {
     return new SupabaseAdapter(sbUrl, sbKey);
   }
   return new LocalStorageAdapter();
@@ -938,7 +950,22 @@ class App {
     this.renderCategoriesGrid();
     this.initLayoutSwitcher();
     this.initVisibilityFilter();
-    this.loadData();
+    this._catalogGeoUnlocked = false;
+    if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.isBlocked === 'function' && window.FreshMarketGeoGate.isBlocked()) {
+      if (typeof window.FreshMarketGeoGate.addHooks === 'function') {
+        window.FreshMarketGeoGate.addHooks({
+          onUnlock: () => {
+            if (!this._catalogGeoUnlocked) {
+              this._catalogGeoUnlocked = true;
+              this.loadData();
+            }
+          }
+        });
+      }
+    } else {
+      this._catalogGeoUnlocked = true;
+      this.loadData();
+    }
     this.initServiceWorker();
     this.renderAppVersion();
     this.initSplashScreen();
@@ -1910,7 +1937,7 @@ class App {
     const customModel = aiConfig.customModel || localStorage.getItem('freshmarket_gemini_custom_model') || '';
 
     if (this.settingModel) {
-      this.settingModel.value = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash'].includes(savedModel) ? savedModel : 'custom';
+      this.settingModel.value = ALLOWED_GEMINI_MODELS.includes(savedModel) ? savedModel : 'custom';
     }
     if (this.settingCustomModel) {
       this.settingCustomModel.value = customModel || (savedModel === 'custom' ? '' : savedModel);
@@ -2058,7 +2085,7 @@ class App {
         if (adminSettings.ai) {
           const ai = adminSettings.ai;
           if (this.settingModel && ai.model) {
-            this.settingModel.value = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash'].includes(ai.model) ? ai.model : 'custom';
+            this.settingModel.value = ALLOWED_GEMINI_MODELS.includes(ai.model) ? ai.model : 'custom';
           }
           if (this.settingCustomModel && ai.customModel !== undefined) {
             this.settingCustomModel.value = ai.customModel;
@@ -2356,6 +2383,11 @@ class App {
       this.showToast('⚠️ Введите Supabase URL и Anon Key');
       return;
     }
+    if (!isValidSupabaseUrl(supabaseUrl)) {
+      this.setSupabaseStatus('error', 'Ошибка: укажите корректный URL проекта (*.supabase.co)');
+      this.showToast('⚠️ Некорректный URL Supabase (*.supabase.co)');
+      return;
+    }
 
     const btn = document.getElementById('btnTestSupabase');
     if (btn) btn.classList.add('loading');
@@ -2383,6 +2415,11 @@ class App {
     if (!supabaseUrl || !supabaseKey) {
       this.setSupabaseStatus('error', 'Ошибка: укажите URL и Anon Key перед миграцией');
       this.showToast('⚠️ Укажите URL и Anon Key Supabase');
+      return;
+    }
+    if (!isValidSupabaseUrl(supabaseUrl)) {
+      this.setSupabaseStatus('error', 'Ошибка: укажите корректный URL проекта (*.supabase.co)');
+      this.showToast('⚠️ Некорректный URL Supabase (*.supabase.co)');
       return;
     }
 
@@ -2649,7 +2686,7 @@ class App {
       if (s.gemini.model) {
         localStorage.setItem('freshmarket_gemini_model', s.gemini.model);
         if (this.settingModel) {
-          this.settingModel.value = ['gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-3.5-flash', 'gemini-3.8-flash'].includes(s.gemini.model) ? s.gemini.model : 'custom';
+          this.settingModel.value = ALLOWED_GEMINI_MODELS.includes(s.gemini.model) ? s.gemini.model : 'custom';
         }
       }
       if (s.gemini.customModel !== undefined) {
@@ -3956,7 +3993,7 @@ class App {
     const fallbackKey = window.FreshMarketConfig?.SUPABASE_ANON_KEY || '';
     const sbUrl = localStorage.getItem('freshmarket_supabase_url') || fallbackUrl;
     const sbKey = localStorage.getItem('freshmarket_supabase_key') || fallbackKey;
-    const adapter = (sbUrl && sbKey) ? new SupabaseAdapter(sbUrl, sbKey) : null;
+    const adapter = (sbUrl && sbKey && isValidSupabaseUrl(sbUrl)) ? new SupabaseAdapter(sbUrl, sbKey) : null;
 
     if (!adapter) {
       this.showToast('❌ Supabase не настроен для синхронизации', 'error');
