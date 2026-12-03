@@ -550,7 +550,7 @@
     "osm_bullet_2": "Project OSRM : calcul de la distance routière et visualisation du parcours de livraison depuis le marché.",
     "osm_ip_note": "La géolocalisation du navigateur est utilisée pour vérifier l’accès dans le rayon de service actif et lors du choix du point de livraison sur la carte. Les serveurs cartographiques tiers ne reçoivent votre IP et vos coordonnées que lors de l’ouverture de la carte ou de la recherche d’adresse ; vos contacts et commandes ne leur sont jamais transmis.",
     "section_thirdparty_title": "2. Services tiers et sous-traitants",
-    "thirdparty_desc": "Afin d'assurer la sécurité, la rapidité et une authentification fluide, le service interagit avec les prestataires cloud fiables suivants :",
+    "thirdparty_desc": "Afin d'assurer la sécurité, la rapidité et une authentification fluide, {brand} interagit avec les prestataires cloud fiables suivants :",
     "thirdparty_bullet_supabase": "Supabase Inc. : base de données sécurisée PostgreSQL, gestion des sessions d'authentification (Supabase Auth) et synchronisation en temps réel du panier et des commandes entre vos appareils.",
     "thirdparty_bullet_oauth": "Google et Facebook OAuth : lors de la connexion via un réseau social, nous recevons uniquement les informations de base du profil (e-mail, nom et photo publique).",
     "thirdparty_bullet_cloudinary": "Cloudinary Inc. : réseau mondial CDN pour la distribution optimisée et rapide des photos du catalogue (traite l'adresse IP lors des requêtes d'images).",

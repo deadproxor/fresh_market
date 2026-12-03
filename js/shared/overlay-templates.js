@@ -110,7 +110,7 @@
         <h3 class="dialog-title" id="dialogTitle"></h3>
         <p class="dialog-message" id="dialogMessage"></p>
         <div class="dialog-actions" id="dialogActions" style="display: flex; gap: 8px; justify-content: center; width: 100%;">
-          <button type="button" class="btn btn-secondary dialog-btn" id="dialogBtnCancel" style="display: none;">Отмена</button>
+          <button type="button" class="btn btn-secondary dialog-btn" id="dialogBtnCancel" data-i18n="common.cancel" style="display: none;">Отмена</button>
           <button type="button" class="btn btn-primary dialog-btn" id="dialogBtnOk" data-i18n="dialogs.btn_ok">Понятно</button>
         </div>
       </div>

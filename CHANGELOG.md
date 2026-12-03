@@ -1723,6 +1723,9 @@ flowchart TD
 * [x] **Вынос всех общих оверлеев и диалогов в единый шаблон (`v1.5.87` Templates, Shop, Admin & Landing):**
   * **Модуль шаблонов (`js/shared/overlay-templates.js`):** создана единая читаемая библиотека HTML-шаблонов для `#splashScreen`, `#geoGateOverlay`, `#alertDialog`, `#geodataPrivacyDialog` и `#toastContainer` с явным конфигом логотипов `OVERLAY_LOGOS` наверху и прямыми `<img>` без скрытой подмены `data-brand-logo`.
   * **Подключение (`index.html`, `shop.html`, `admin/index.html`, `js/shared/geo-gate.js`, `sw-shop.js`):** статические копии сплэш-скринов, диалогов и toast-контейнера удалены из `shop.html` и `admin/index.html` и монтируются автоматически по `data-overlays` на `<body>`; `geo-gate.js` использует `FreshMarketOverlays.getGeoGateHtml()`; новый файл добавлен в `STATIC_ASSETS` `sw-shop.js`. Страница `components.html` не изменялась. Версии синхронизированы до `v1.5.87`.
+* [x] **Аудит-полировка шаблонов и локалей (`v1.5.88` Admin, Overlays & Locales):**
+  * **Порядок загрузки в админке (`admin/index.html`):** скрипт `../js/shared/overlay-templates.js` перенесён в `<head>` сразу после `branding.js` для синхронизации порядка монтирования `#splashScreen` со всеми страницами.
+  * **Локализация диалога и плейсхолдеров (`js/shared/overlay-templates.js`, `locales/{ru,ua,fr,km}.json`):** на кнопку `#dialogBtnCancel` добавлен атрибут `data-i18n="common.cancel"`, а в `privacy_geodata.thirdparty_desc` унифицирован токен `{brand}` во всех 5 языковых версиях (`531` ключ, 100% паритет плейсхолдеров). Версии синхронизированы до `v1.5.88`.
 
 
 
