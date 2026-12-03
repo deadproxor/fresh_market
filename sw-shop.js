@@ -3,7 +3,7 @@
  * Strategy: Network-First with Cache Fallback for offline resilience
  */
 
-const CACHE_NAME = 'freshmarket-shop-v1.5.77';
+const CACHE_NAME = 'freshmarket-shop-v1.5.87';
 const STATIC_ASSETS = [
   './shop.html',
   './manifest-shop.json',
@@ -11,6 +11,7 @@ const STATIC_ASSETS = [
   './css/shop.css',
   './js/shared/utils.js',
   './js/shared/branding.js',
+  './js/shared/overlay-templates.js',
   './js/shared/categories.js',
   './js/shared/forms.js',
   './js/shared/i18n.js',
@@ -24,9 +25,8 @@ const STATIC_ASSETS = [
   './locales/km.json',
   './data/forms.json',
   './data/products_dictionary.json',
-  './assets/icon-192.svg',
-  './assets/icon-512.svg',
-  './assets/brand/logo-riper.png',
+  './assets/brand/riper_logo_master.png',
+  './assets/brand/riper_logo_icon_letter.png',
   './assets/onboarding/slide-1-market.png',
   './assets/onboarding/slide-2-receipt.png',
   './assets/onboarding/slide-3-delivery.png',

@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.77';
+const SHOP_VERSION = '1.5.87';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -1267,7 +1267,6 @@ class ShopApp {
 
     // Product Bottom Sheet Elements
     this.productBottomSheet = document.getElementById('productBottomSheet');
-    this.sheetBtnClose = document.getElementById('sheetBtnClose');
     this.sheetBtnRemove = document.getElementById('sheetBtnRemove');
     this.sheetBtnSubmit = document.getElementById('sheetBtnSubmit');
     this.sheetProductMedia = document.getElementById('sheetProductMedia');
@@ -1317,9 +1316,6 @@ class ShopApp {
     }
 
     // Product Bottom Sheet & Floating Bar listeners
-    if (this.sheetBtnClose) {
-      this.sheetBtnClose.addEventListener('click', () => this.closeProductSheet());
-    }
     if (this.productBottomSheet) {
       this.productBottomSheet.addEventListener('click', (e) => {
         if (e.target === this.productBottomSheet) this.closeProductSheet();
@@ -1837,9 +1833,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.77', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.77', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.77', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.87', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.87', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.87', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -2629,7 +2625,9 @@ class ShopApp {
 
     this.updateSheetSubmitBtnText(product, inCart);
 
-    // Show modal
+    // Show modal and reset scroll position to the hero image
+    const bodyScroll = this.productBottomSheet.querySelector('.sheet-body-scroll');
+    if (bodyScroll) bodyScroll.scrollTop = 0;
     this.productBottomSheet.style.display = 'flex';
     document.body.classList.add('modal-open');
   }

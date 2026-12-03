@@ -11,14 +11,10 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "../assets/icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "../assets/icon-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml"
+      "src": "../assets/brand/riper_logo_icon_letter.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

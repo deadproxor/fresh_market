@@ -17,8 +17,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg" />
-  <link rel="apple-touch-icon" href="assets/icon-192.svg" />
+  <link rel="icon" type="image/png" href="assets/brand/riper_logo_icon_letter.png" />
+  <link rel="apple-touch-icon" href="assets/brand/riper_logo_icon_letter.png" />
 
   <!-- Google Fonts: Inter & Noto Sans Khmer -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,18 +28,19 @@
     rel="stylesheet" />
 
   <!-- Dedicated Stylesheets -->
-  <link rel="stylesheet" href="css/components.css?v=1.5.77" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.77" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.87" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.87" />
 
   <!-- Leaflet Interactive Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="js/shared/utils.js?v=1.5.77"></script>
-  <script src="js/shared/branding.js?v=1.5.77"></script>
-  <script src="js/shared/i18n.js?v=1.5.77"></script>
-  <script src="js/shared/geo-gate.js?v=1.5.77"></script>
+  <script src="js/shared/utils.js?v=1.5.87"></script>
+  <script src="js/shared/branding.js?v=1.5.87"></script>
+  <script src="js/shared/overlay-templates.js?v=1.5.87"></script>
+  <script src="js/shared/i18n.js?v=1.5.87"></script>
+  <script src="js/shared/geo-gate.js?v=1.5.87"></script>
 </head>
 
 <body class="landing-body geo-gate-locked">
@@ -48,18 +49,17 @@
   <header class="landing-header">
     <div class="header-inner">
       <a href="index.html" class="landing-brand">
-        <span class="brand-glyph" data-brand-logo="landing">🌱</span>
-        <span class="brand-name" data-brand-name>Riper</span>
+        <img src="assets/brand/riper_logo_master.png" alt="Riper" class="landing-brand-logo" />
       </a>
 
       <!-- Live Telemetry Pill -->
-      <div class="header-telemetry-pill">
+      <!--div class="header-telemetry-pill">
         <span class="status-pulse-dot"></span>
         <span class="telemetry-label" data-i18n-html="landing.header.telemetry_label_html">Next Market Run:
           <strong>5&nbsp;AM</strong></span>
         <span class="telemetry-sep">•</span>
         <span class="telemetry-sub" data-i18n="landing.header.telemetry_sub">Cutoff 11&nbsp;PM tonight</span>
-      </div>
+      </div-->
 
       <div class="landing-header-controls">
         <!-- Language Selector -->
@@ -72,7 +72,7 @@
         </button>
 
         <!-- Primary Shop CTA -->
-        <a href="shop.html" class="landing-header-cta" data-i18n="landing.common.btn_to_shop">Open Shop</a>
+        <a href="shop.html" class="landing-header-cta" data-i18n="landing.common.btn_to_shop">Open Market</a>
       </div>
     </div>
   </header>
@@ -237,20 +237,24 @@
               </div>
               <div class="bento-split-text">
                 <div class="tile-tag" data-i18n="landing.bento.tile1_tag">Handpicked Quality</div>
-                <h3 class="tile-title" data-i18n="landing.bento.tile1_title">Personal selection across all stalls.</h3>
+                <h3 class="tile-title" data-i18n="landing.bento.tile1_title">We handpick every item ourselves.</h3>
                 <p class="tile-desc" data-i18n="landing.bento.tile1_desc">
-                  Our buyer personally selects every item across all categories — meat, poultry, seafood, vegetables,
-                  and
-                  fruit. We purchase only verified, top-quality goods directly from market vendors.
+                  Great meals start with great ingredients. That is why we don't just pack an order from a list — we
+                  personally shop for everything at local markets.
                 </p>
                 <div class="tile-features">
                   <div class="feature-item">
                     <span class="check-glyph">✓</span>
-                    <span data-i18n="landing.bento.tile1_feat1">Vetted vendors across all categories</span>
+                    <span data-i18n="landing.bento.tile1_feat1">Trusted vendors across all categories</span>
                   </div>
                   <div class="feature-item">
                     <span class="check-glyph">✓</span>
-                    <span data-i18n="landing.bento.tile1_feat2">Direct selection without warehouse storage</span>
+                    <span data-i18n="landing.bento.tile1_feat2">Personal selection of every item</span>
+                  </div>
+                  <div class="feature-item">
+                    <span class="check-glyph">✓</span>
+                    <span data-i18n="landing.bento.tile1_feat3">Purchased directly at the market, with no warehouses or
+                      long-term storage</span>
                   </div>
                 </div>
               </div>
@@ -259,38 +263,28 @@
             <!-- Bento 2: Cold Chain & Eco Packing -->
             <div class="bento-tile bento-coldchain col-3 col-lg-6 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile2_tag">Eco-Packaging & Thermal Care</div>
-              <h3 class="tile-title" data-i18n="landing.bento.tile2_title">Insulated boxes & biodegradable materials.
+              <h3 class="tile-title" data-i18n="landing.bento.tile2_title">Insulated boxes & biodegradable materials
               </h3>
               <p class="tile-desc" data-i18n="landing.bento.tile2_desc">
-                Every order travels in an insulated cooler box packed in breathable kraft paper and certified
-                biodegradable packaging. Food stays cold and fresh without single-use plastic.
+                It matters to us that your groceries arrive in the same great condition we bought them in. We use
+                insulated cooler boxes, breathable kraft paper, and certified biodegradable packaging.
               </p>
               <div class="coldchain-spec-box">
                 <div class="spec-pill" data-i18n="landing.bento.tile2_pill1">Insulated Cooler Box</div>
                 <div class="spec-pill" data-i18n="landing.bento.tile2_pill2">100% Biodegradable</div>
-                <div class="spec-pill" data-i18n="landing.bento.tile2_pill3">Breathable Kraft Paper</div>
+                <div class="spec-pill" data-i18n="landing.bento.tile2_pill3">Kraft Paper</div>
               </div>
             </div>
 
             <!-- Bento 3: 10% Flat Model -->
             <div class="bento-tile bento-math col-3 col-lg-6 col-md-6 col-sm-12">
               <div class="tile-tag" data-i18n="landing.bento.tile3_tag">Honest Economics</div>
-              <h3 class="tile-title" data-i18n="landing.bento.tile3_title">10% flat fee. Direct support for local
-                vendors.</h3>
+              <h3 class="tile-title" data-i18n="landing.bento.tile3_title">Honest prices and just 10% for our work.</h3>
               <p class="tile-desc" data-i18n="landing.bento.tile3_desc">
-                We buy directly from market sellers at their own stall prices, bringing consistent revenue to local
-                family stalls. You receive the original handwritten paper receipt — our sole charge is the transparent
-                10% fee.
+                We buy groceries directly from vendors at the exact same prices you would see at the market. Zero
+                markup,
+                vendor QR payment receipt included, and a flat 10% service fee.
               </p>
-              <div class="math-callout">
-                <div class="math-equation">
-                  <span data-i18n="landing.bento.tile3_eq_receipt">Stall Receipt</span>
-                  <span class="op">+</span>
-                  <span class="hl" data-i18n="landing.bento.tile3_eq_fee">10% Fee</span>
-                  <span class="op">+</span>
-                  <span data-i18n="landing.bento.tile3_eq_delivery">Direct Local Support</span>
-                </div>
-              </div>
             </div>
 
           </div>
@@ -308,11 +302,11 @@
           <div class="map-details-pane col-5 col-lg-12">
             <div class="map-pane-header">
               <div class="tile-tag" data-i18n="landing.zones.tag">Logistics & Coverage</div>
-              <h3 class="tile-title map-pane-title" data-i18n="landing.zones.title">Three fixed radius tiers. One
-                morning arrival.</h3>
+              <h3 class="tile-title map-pane-title" data-i18n="landing.zones.title">Delivery: three zones and one clear
+                price</h3>
               <p class="tile-desc map-pane-desc" data-i18n="landing.zones.desc">
-                Transparent courier dispatch with zero markups on distance. 100% of the delivery fee is handed directly
-                to your morning driver.
+                We kept delivery pricing as simple as possible. It depends solely on the distance to your home, and
+                100% of the delivery fee goes directly to the courier.
               </p>
             </div>
 
@@ -418,7 +412,7 @@
             <div class="showcase-info">
               <span class="showcase-cat" data-i18n="landing.showcase.item1_cat">Herbs & Roots</span>
               <h4 class="showcase-name" data-i18n="landing.showcase.item1_name">Fresh Ginger</h4>
-              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Open in shop →</span>
+              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Browse market →</span>
             </div>
           </a>
 
@@ -434,7 +428,7 @@
             <div class="showcase-info">
               <span class="showcase-cat" data-i18n="landing.showcase.item2_cat">Vegetables</span>
               <h4 class="showcase-name" data-i18n="landing.showcase.item2_name">Thai Eggplant</h4>
-              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Open in shop →</span>
+              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Browse market →</span>
             </div>
           </a>
 
@@ -450,7 +444,7 @@
             <div class="showcase-info">
               <span class="showcase-cat" data-i18n="landing.showcase.item3_cat">Fruits & Seasoning</span>
               <h4 class="showcase-name" data-i18n="landing.showcase.item3_name">Green Tamarind</h4>
-              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Open in shop →</span>
+              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Browse market →</span>
             </div>
           </a>
 
@@ -466,7 +460,7 @@
             <div class="showcase-info">
               <span class="showcase-cat" data-i18n="landing.showcase.item4_cat">Fresh Seafood</span>
               <h4 class="showcase-name" data-i18n="landing.showcase.item4_name">Rabbitfish</h4>
-              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Open in shop →</span>
+              <span class="showcase-link" data-i18n="landing.showcase.open_in_shop">Browse market →</span>
             </div>
           </a>
         </div>
@@ -479,50 +473,53 @@
       <div class="canvas-container">
 
         <div class="section-head-wide">
-          <div class="section-tag" data-i18n="landing.timeline.tag">Daily Operational Rhythm</div>
-          <h2 class="section-heading" data-i18n="landing.timeline.heading">From evening request to noon delivery.</h2>
+          <div class="section-tag" data-i18n="landing.timeline.tag">HOW IT WORKS</div>
+          <h2 class="section-heading" data-i18n="landing.timeline.heading">From your evening order to morning delivery.
+          </h2>
           <p class="section-sub" data-i18n="landing.timeline.sub">
-            A precise timeline designed around morning market arrivals and natural produce coolness.
+            You don't need to drive anywhere, rush, or plan your morning around a market trip. Just pick what you need,
+            and we'll handle the rest.
           </p>
         </div>
 
         <div class="timeline-matrix-row">
           <div class="timeline-matrix-card">
             <div class="step-badge" data-i18n="landing.timeline.step1_badge">Phase 01</div>
-            <div class="matrix-hour" data-i18n="landing.timeline.step1_hour">11&nbsp;PM</div>
-            <h4 class="matrix-title" data-i18n="landing.timeline.step1_title">Evening Order Cutoff</h4>
+            <div class="matrix-hour" data-i18n="landing.timeline.step1_hour">11&nbsp;PM daily</div>
+            <h4 class="matrix-title" data-i18n="landing.timeline.step1_title">Order cutoff closes</h4>
             <p class="matrix-desc" data-i18n="landing.timeline.step1_desc">
-              Select items in our catalog before turning in. The morning procurement list is dispatched to our buyer's
-              handset.
+              Choose groceries from the catalog whenever it suits you before 11&nbsp;PM. Take your time browsing the
+              selection, comparing prices, and building tomorrow's list.
             </p>
           </div>
 
           <div class="timeline-matrix-card">
             <div class="step-badge" data-i18n="landing.timeline.step2_badge">Phase 02</div>
             <div class="matrix-hour" data-i18n="landing.timeline.step2_hour">5&nbsp;AM</div>
-            <h4 class="matrix-title" data-i18n="landing.timeline.step2_title">Dawn Market Selection</h4>
+            <h4 class="matrix-title" data-i18n="landing.timeline.step2_title">We're at the market</h4>
             <p class="matrix-desc" data-i18n="landing.timeline.step2_desc">
-              Our buyer enters the bustling morning stalls, inspecting daily arrivals from local farmers and fishermen.
+              While most people are still asleep, our concierge heads out shopping. They visit familiar stalls, pick
+              the freshest produce, and assemble your order.
             </p>
           </div>
 
           <div class="timeline-matrix-card">
             <div class="step-badge" data-i18n="landing.timeline.step3_badge">Phase 03</div>
             <div class="matrix-hour" data-i18n="landing.timeline.step3_hour">7:30&nbsp;AM</div>
-            <h4 class="matrix-title" data-i18n="landing.timeline.step3_title">Weighing & Vendor Receipt</h4>
+            <h4 class="matrix-title" data-i18n="landing.timeline.step3_title">We weigh &amp; pack</h4>
             <p class="matrix-desc" data-i18n="landing.timeline.step3_desc">
-              Items are weighed at vendor scales. The handwritten paper receipt is recorded, adding only the flat 10%
-              fee.
+              Items are weighed on the vendor's scales. Each item comes with the vendor's QR payment receipt, and we
+              add our flat 10% service fee to the total.
             </p>
           </div>
 
           <div class="timeline-matrix-card">
             <div class="step-badge" data-i18n="landing.timeline.step4_badge">Phase 04</div>
             <div class="matrix-hour" data-i18n="landing.timeline.step4_hour">9&nbsp;AM — 12&nbsp;PM</div>
-            <h4 class="matrix-title" data-i18n="landing.timeline.step4_title">Doorstep Cold Delivery</h4>
+            <h4 class="matrix-title" data-i18n="landing.timeline.step4_title">Delivered to your door</h4>
             <p class="matrix-desc" data-i18n="landing.timeline.step4_desc">
-              Dispatched in insulated cooler bags to keep produce fresh. You inspect goods at the door and pay via cash
-              or KHQR.
+              We pack your groceries into insulated cooler boxes and dispatch the courier. Upon arrival, you can inspect
+              your items and pay in cash or via KHQR.
             </p>
           </div>
         </div>
@@ -534,20 +531,21 @@
     <section class="section-final-cta">
       <div class="canvas-container grid-12">
         <div class="cta-banner-card col-12">
-          <div class="cta-pill" data-i18n="landing.cta.pill">Tonight's Orders Open</div>
-          <h2 class="cta-heading" data-i18n="landing.cta.heading">Ready for tomorrow's market harvest?</h2>
+          <!--div class="cta-pill" data-i18n="landing.cta.pill">Tonight's Orders Open</div-->
+          <h2 class="cta-heading" data-i18n="landing.cta.heading">Let us do the market run for you!</h2>
           <p class="cta-desc" data-i18n="landing.cta.desc">
-            Place your order before 11&nbsp;PM. Your personal buyer handles the early morning market run for you.
+            Pick your groceries in the evening, rest easy, and simply wait for delivery in the morning. Fresh produce,
+            honest market prices, and a little more free time for yourself.
           </p>
           <div class="cta-buttons">
             <a href="shop.html" class="btn-cta-main">
-              <span data-i18n="landing.cta.btn_main">Open Customer Storefront</span>
+              <span data-i18n="landing.cta.btn_main">Choose Products</span>
               <span class="arrow-glyph">→</span>
             </a>
           </div>
-          <div class="cta-footnote" data-i18n="landing.cta.footnote">
+          <!--div class="cta-footnote" data-i18n="landing.cta.footnote">
             Zero markup • Paper vendor receipt • Insulated cooler transit • Pay upon arrival
-          </div>
+          </div-->
         </div>
       </div>
     </section>
@@ -560,8 +558,7 @@
       <div class="footer-top grid-12 grid-gap-md grid-items-start">
         <div class="footer-brand-col col-8 col-md-12">
           <div class="landing-brand">
-            <span class="brand-glyph" data-brand-logo="landing-footer">🌱</span>
-            <span class="brand-name" data-brand-name>Riper</span>
+            <img src="assets/brand/riper_logo_master.png" alt="Riper" class="landing-brand-logo" />
           </div>
           <p class="footer-tagline" data-brand-tagline>
             Personal dawn market concierge & doorstep delivery.
@@ -569,34 +566,31 @@
         </div>
 
         <div class="footer-links-group col-4 col-md-12">
-          <a href="shop.html" data-i18n="landing.footer.link_shop">Customer Shop</a>
-          <a href="privacy-geodata.html" data-i18n="cart.geodata_modal_title">Privacy &amp; Geodata</a>
-          <a href="components.html" data-i18n="landing.footer.link_workbench">UI Workbench</a>
-          <a href="admin/index.html" data-i18n="landing.footer.link_admin">Buyer Workspace 🔒</a>
+          <a href="shop.html" data-i18n="landing.footer.link_shop">Market</a>
+          <a href="privacy-geodata.html?from=landing" data-i18n="cart.geodata_modal_title">Privacy &amp; Geodata</a>
         </div>
       </div>
 
       <div class="footer-bottom grid-12 grid-gap-md grid-items-center">
         <div class="footer-copy col-8 col-md-12">
-          <span data-brand-name>Riper</span> <span data-i18n="landing.footer.copy_headline">• Honest morning market
-            produce delivered before noon.</span><br />
+
           <span style="font-size: 12px; color: var(--text-muted, #94a3b8); opacity: 0.85;">
             <span data-i18n="landing.footer.copy_geo_note">Delivery routing and geocoding powered by OpenStreetMap &amp;
-              OSRM servers. Personal details are never shared with third parties.</span>
-            <a href="privacy-geodata.html"
+              OSRM servers. Personal details are never shared with third parties.</span><br>
+            <a href="privacy-geodata.html?from=landing"
               style="color: var(--brand-emerald, #10b981); text-decoration: underline; margin-left: 4px;"
               data-i18n="cart.geodata_modal_link">Policy details →</a>
           </span>
         </div>
         <div class="footer-version col-4 col-md-12">
-          v1.5.77 • Ambient Living Leaflet Architecture
+          v1.5.87 • Ambient Living Leaflet Architecture
         </div>
       </div>
     </div>
   </footer>
 
   <!-- ================= INTERACTIVE CONTROLLER SCRIPT ================= -->
-  <script src="js/landing.js?v=1.5.77"></script>
+  <script src="js/landing.js?v=1.5.87"></script>
 </body>
 
 </html>

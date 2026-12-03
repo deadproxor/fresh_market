@@ -55,10 +55,10 @@
     adminEmailPlaceholder: 'admin@riper.app',
     logos: {
       mode: 'image', // 'image' | 'svg' | 'emoji'
-      headerLogo: 'assets/brand/logo-riper.png',
-      splashLogo: 'assets/brand/logo-riper.png',
-      pwaIcon192: 'assets/icon-192.svg',
-      pwaIcon512: 'assets/icon-512.svg',
+      headerLogo: 'assets/brand/riper_logo_icon_letter.png',
+      splashLogo: 'assets/brand/riper_logo_icon_letter.png',
+      pwaIcon192: 'assets/brand/riper_logo_icon_letter.png',
+      pwaIcon512: 'assets/brand/riper_logo_icon_letter.png',
       emojiShop: '🧺',
       emojiDefault: '🌱'
     },

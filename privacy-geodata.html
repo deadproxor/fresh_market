@@ -5,6 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title data-i18n="privacy_geodata.page_title">Политика конфиденциальности и защита данных — Riper</title>
+  <link rel="icon" type="image/png" href="assets/brand/riper_logo_icon_letter.png" />
+  <link rel="apple-touch-icon" href="assets/brand/riper_logo_icon_letter.png" />
 
   <!-- Strict Content-Security-Policy (Zero 'unsafe-inline' in script-src) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
@@ -14,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/components.css?v=1.5.77" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.77" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.87" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.87" />
 
   <style>
     .privacy-page-container {
@@ -189,17 +191,16 @@
   <header class="landing-header">
     <div class="header-inner" style="max-width: 1000px;">
       <a href="index.html" class="landing-brand">
-        <span class="brand-glyph" data-brand-logo="privacy">🌱</span>
-        <span class="brand-name" data-brand-name>Riper</span>
+        <img src="assets/brand/riper_logo_master.png" alt="Riper" class="landing-brand-logo" />
       </a>
 
       <div class="landing-header-controls">
         <!-- Language Selector Dropdown -->
         <div data-lang-picker></div>
 
-        <!-- Back to Shop Button -->
-        <a href="shop.html" class="btn btn-secondary btn-sm" data-i18n="privacy_geodata.back_to_shop">
-          ← Вернуться в магазин
+        <!-- Back Button -->
+        <a href="index.html" class="btn btn-secondary btn-sm" data-privacy-back data-i18n="privacy_geodata.back_to_home">
+          ← Вернуться на главную
         </a>
       </div>
     </div>
@@ -368,8 +369,8 @@
       </section>
 
       <div class="privacy-footer-actions">
-        <a href="shop.html" class="btn btn-primary" data-i18n="privacy_geodata.back_to_shop">
-          ← Вернуться в магазин
+        <a href="index.html" class="btn btn-primary" data-privacy-back data-i18n="privacy_geodata.back_to_home">
+          ← Вернуться на главную
         </a>
         <span style="font-size: 13px; color: var(--text-muted, #94a3b8);" data-i18n="privacy_geodata.footer_note">
           Riper • Консьерж-доставка свежих продуктов со свежего утреннего рынка
@@ -378,8 +379,9 @@
     </div>
   </main>
 
-  <script src="js/shared/branding.js?v=1.5.77"></script>
-  <script src="js/shared/i18n.js?v=1.5.77"></script>
+  <script src="js/shared/branding.js?v=1.5.87"></script>
+  <script src="js/privacy-geodata.js?v=1.5.87"></script>
+  <script src="js/shared/i18n.js?v=1.5.87"></script>
 </body>
 
 </html>

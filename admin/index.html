@@ -13,8 +13,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/svg+xml" href="../assets/icon-192.svg" />
-  <link rel="apple-touch-icon" href="../assets/icon-192.svg" />
+  <link rel="icon" type="image/png" href="../assets/brand/riper_logo_icon_letter.png" />
+  <link rel="apple-touch-icon" href="../assets/brand/riper_logo_icon_letter.png" />
 
   <!-- Google Fonts: Inter & Noto Sans Khmer -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,23 +24,14 @@
     rel="stylesheet" />
 
   <!-- Master Design System, Catalog & Admin Styles -->
-  <link rel="stylesheet" href="../css/components.css?v=1.5.77" />
-  <link rel="stylesheet" href="../css/products.css?v=1.5.77" />
-  <link rel="stylesheet" href="../css/admin.css?v=1.5.77" />
-  <script src="../js/shared/branding.js?v=1.5.77"></script>
+  <link rel="stylesheet" href="../css/components.css?v=1.5.87" />
+  <link rel="stylesheet" href="../css/products.css?v=1.5.87" />
+  <link rel="stylesheet" href="../css/admin.css?v=1.5.87" />
+  <script src="../js/shared/branding.js?v=1.5.87"></script>
 </head>
 
-<body class="geo-gate-locked">
-  <!-- PWA Startup Splash Screen -->
-  <div id="splashScreen" class="splash-screen">
-    <div class="splash-content">
-      <div class="splash-icon-wrap" data-brand-logo="splash-admin">
-        <span class="splash-icon">🌱</span>
-      </div>
-      <div class="splash-title" data-brand-admin-title>Riper Admin</div>
-      <div class="splash-version" id="splashVersion">v1.5.77</div>
-    </div>
-  </div>
+<body class="geo-gate-locked" data-overlays="splash:admin,toast">
+  <!-- Shared Splash Screen & Toast Container are mounted from ../js/shared/overlay-templates.js -->
 
   <!-- ========================================================================= -->
   <!-- 1. LOGIN GATEKEEPER SCREEN (Shown when not authenticated)                 -->
@@ -81,10 +72,9 @@
     <!-- Top Minimal Bar with User status -->
     <header class="app-header">
       <div class="brand">
-        <div class="brand-icon" data-brand-logo="admin">🌱</div>
+        <img src="../assets/brand/riper_logo_master.png" alt="Riper" class="brand-wordmark-img" />
         <div class="brand-text">
           <div style="display: flex; align-items: center; gap: 6px;">
-            <span class="brand-title" data-brand-name>Riper</span>
             <span class="admin-badge">Admin</span>
           </div>
           <span class="brand-subtitle" id="adminUserEmail">закупщик</span>
@@ -1088,9 +1078,6 @@
       </div>
     </div>
 
-    <!-- 5. Toast Container -->
-    <div id="toastContainer" class="toast-container"></div>
-
   </div>
 
   <!-- External Supabase JS Library (Pinned v2.118.0 with SRI) -->
@@ -1099,13 +1086,14 @@
     crossorigin="anonymous"></script>
 
   <!-- Core Scripts -->
-  <script src="../js/shared/utils.js?v=1.5.77"></script>
-  <script src="../js/shared/geo-gate.js?v=1.5.77"></script>
-  <script src="../js/shared/categories.js?v=1.5.77"></script>
-  <script src="../js/shared/forms.js?v=1.5.77"></script>
-  <script src="../js/shared/qty-selector.js?v=1.5.77"></script>
-  <script src="js/admin-catalog.js?v=1.5.77"></script>
-  <script src="js/admin-auth.js?v=1.5.77"></script>
+  <script src="../js/shared/utils.js?v=1.5.87"></script>
+  <script src="../js/shared/overlay-templates.js?v=1.5.87"></script>
+  <script src="../js/shared/geo-gate.js?v=1.5.87"></script>
+  <script src="../js/shared/categories.js?v=1.5.87"></script>
+  <script src="../js/shared/forms.js?v=1.5.87"></script>
+  <script src="../js/shared/qty-selector.js?v=1.5.87"></script>
+  <script src="js/admin-catalog.js?v=1.5.87"></script>
+  <script src="js/admin-auth.js?v=1.5.87"></script>
 </body>
 
 </html>
