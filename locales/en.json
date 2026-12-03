@@ -180,8 +180,9 @@
     "btn_get_location": "My Location",
     "btn_detecting_location": "Detecting...",
     "recent_locations_title": "Recent locations:",
-    "address_placeholder": "Street, building or map link",
+    "address_placeholder": "Tap the button to detect location or paste from clipboard",
     "map_hint": "Drag pin 📍 to pick location",
+    "location_not_selected": "Delivery location not selected yet",
     "geodata_privacy_hint": "Geodata privacy",
     "geodata_btn_label": "Learn more about geodata privacy",
     "geodata_modal_title": "Privacy & Geodata",
@@ -251,6 +252,7 @@
     "market_label": "Market:",
     "fee_delivery_label": "Service + Delivery:",
     "total_label": "Total:",
+    "replacement_label": "If unavailable:",
     "tab_current": "Current",
     "tab_archive": "Archive",
     "empty_current_title": "No current orders",
@@ -264,7 +266,8 @@
     "btn_confirm_cancel": "Yes, cancel",
     "cancelling_toast": "Cancelling order...",
     "cancelled_success_toast": "Order {orderNumber} successfully cancelled",
-    "cancel_error_toast": "Could not cancel order"
+    "cancel_error_toast": "Could not cancel order",
+    "btn_contact_support": "WhatsApp Support"
   },
   "profile": {
     "title": "Profile & Settings",
@@ -275,6 +278,8 @@
     "about_title": "About {brand} Service",
     "rules_schedule": "⏰ Orders by 11 PM previous evening • Delivery 9 AM – 12 PM",
     "rules_pricing": "🧾 Pricing: Market receipts + 10% service fee + delivery ($1 / $2 / $3.50). Cash or transfer upon delivery",
+    "support_whatsapp": "Support (WhatsApp):",
+    "support_email": "Email:",
     "account_title": "Account & Sign In",
     "status_online": "Online",
     "status_guest": "Guest",
@@ -528,6 +533,7 @@
     },
     "footer": {
       "link_shop": "Market",
+      "link_whatsapp_support": "WhatsApp Support",
       "link_workbench": "UI Workbench",
       "link_admin": "Buyer Workspace 🔒",
       "copy_headline": "• Honest morning market produce delivered before noon.",
@@ -573,7 +579,6 @@
     "section_rights_title": "6. User Rights & Data Deletion (Right to Be Forgotten)",
     "rights_desc": "You have the right to request a full export or permanent deletion of your profile, contact details, and order history from our database at any time.",
     "rights_contact_intro": "To request account or data deletion, please reach out to {brand} support via any preferred channel:",
-    "rights_contact_tg": "Telegram:",
     "rights_contact_wa": "WhatsApp:",
     "rights_contact_email": "Email:",
     "footer_note": "{brand} • Honest morning market produce delivered by your personal concierge"

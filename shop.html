@@ -40,16 +40,16 @@
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
   <!-- Master Design System Components & Shop Dedicated Styles -->
-  <link rel="stylesheet" href="css/components.css?v=1.5.90" />
-  <link rel="stylesheet" href="css/shop.css?v=1.5.90" />
-  <script src="js/shared/utils.js?v=1.5.90"></script>
-  <script src="js/shared/branding.js?v=1.5.90"></script>
-  <script src="js/shared/overlay-templates.js?v=1.5.90"></script>
-  <script src="js/shared/categories.js?v=1.5.90"></script>
-  <script src="js/shared/forms.js?v=1.5.90"></script>
-  <script src="js/shared/i18n.js?v=1.5.90"></script>
-  <script src="js/shared/qty-selector.js?v=1.5.90"></script>
-  <script src="js/shared/geo-gate.js?v=1.5.90"></script>
+  <link rel="stylesheet" href="css/components.css?v=1.5.96" />
+  <link rel="stylesheet" href="css/shop.css?v=1.5.96" />
+  <script src="js/shared/utils.js?v=1.5.96"></script>
+  <script src="js/shared/branding.js?v=1.5.96"></script>
+  <script src="js/shared/overlay-templates.js?v=1.5.96"></script>
+  <script src="js/shared/categories.js?v=1.5.96"></script>
+  <script src="js/shared/forms.js?v=1.5.96"></script>
+  <script src="js/shared/i18n.js?v=1.5.96"></script>
+  <script src="js/shared/qty-selector.js?v=1.5.96"></script>
+  <script src="js/shared/geo-gate.js?v=1.5.96"></script>
 </head>
 
 <body class="geo-gate-locked" data-overlays="splash:shop,alert,geodata,toast">
@@ -318,7 +318,7 @@
                 <label class="field-label" for="deliveryAddressName" data-i18n="cart.address_name_label">Название или
                   ориентир:</label>
                 <div class="messenger-selector address-preset-selector" id="cartAddressPresetSelector"
-                  style="margin-top: 6px; margin-bottom: 8px;">
+                  style="margin-top: 0; margin-bottom: 2px;">
                   <button type="button" class="messenger-pill address-preset-pill active" data-preset="home"
                     data-i18n="cart.preset_home">Дом</button>
                   <button type="button" class="messenger-pill address-preset-pill" data-preset="office"
@@ -335,16 +335,22 @@
 
               <!-- Location from Map -->
               <div class="form-group" style="margin-bottom: 0;">
-                <label class="field-label" for="deliveryAddress" data-i18n="cart.address_location_label"
-                  style="margin-bottom: 6px;">Точка на карте / Адрес *:</label>
+                <label class="field-label" for="deliveryAddress" data-i18n="cart.address_location_label">Точка на карте / Адрес *:</label>
                 <div class="input-action-wrapper">
                   <input type="text" id="deliveryAddress" class="text-input"
-                    placeholder="Улица, дом или ссылка на карту" data-i18n-placeholder="cart.address_placeholder"
-                    required />
+                    placeholder="Нажмите кнопку для определения локации или вставьте из буфера"
+                    data-i18n-placeholder="cart.address_placeholder" required />
                   <button type="button" class="input-trailing-btn" id="btnGetLocation" title="Моё местоположение"
                     aria-label="Моё местоположение" data-i18n-title="cart.btn_get_location"
                     data-i18n-aria-label="cart.btn_get_location">
-                    📍
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="7"></circle>
+                      <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"></circle>
+                      <line x1="12" y1="2" x2="12" y2="5"></line>
+                      <line x1="12" y1="19" x2="12" y2="22"></line>
+                      <line x1="2" y1="12" x2="5" y2="12"></line>
+                      <line x1="19" y1="12" x2="22" y2="12"></line>
+                    </svg>
                   </button>
                 </div>
 
@@ -353,8 +359,7 @@
                   <div id="checkoutMiniMap" class="delivery-mini-map"></div>
                   <div class="delivery-map-status-bar" id="deliveryMapStatusBar">
                     <span class="delivery-map-status-badge" id="deliveryMapStatusBadge">
-                      <span>📍</span> <span id="deliveryMapStatusText" data-i18n="cart.zone_1_name">Зона 1: Центр
-                        ($1.00)</span>
+                      <span>📍</span> <span id="deliveryMapStatusText" data-i18n="cart.location_not_selected">Точка доставки ещё не выбрана</span>
                     </span>
                     <span class="delivery-map-status-hint" data-i18n="cart.map_hint">Перетащите метку 📍 для выбора
                       точки</span>
@@ -606,7 +611,7 @@
   </div>
 
   <!-- Shop Application Logic -->
-  <script src="js/shop.js?v=1.5.90"></script>
+  <script src="js/shop.js?v=1.5.96"></script>
 </body>
 
 </html>

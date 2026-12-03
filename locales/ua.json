@@ -180,8 +180,9 @@
     "btn_get_location": "Моє місцезнаходження",
     "btn_detecting_location": "Визначаємо...",
     "recent_locations_title": "Нещодавні адреси:",
-    "address_placeholder": "Вулиця, будинок або посилання на точку карти",
+    "address_placeholder": "Натисніть кнопку для визначення локації або вставте з буфера",
     "map_hint": "Перетягніть мітку 📍 для вибору точки",
+    "location_not_selected": "Точку доставки ще не обрано",
     "geodata_privacy_hint": "Конфіденційність геоданих",
     "geodata_btn_label": "Дізнатися більше про приватність геоданих",
     "geodata_modal_title": "Конфіденційність та геодані",
@@ -251,6 +252,7 @@
     "market_label": "Ринок:",
     "fee_delivery_label": "Послуга + Доставка:",
     "total_label": "Разом:",
+    "replacement_label": "Якщо товару немає:",
     "tab_current": "Поточні",
     "tab_archive": "Архівні",
     "empty_current_title": "Немає поточних замовлень",
@@ -264,7 +266,8 @@
     "btn_confirm_cancel": "Так, скасувати",
     "cancelling_toast": "Скасовуємо замовлення...",
     "cancelled_success_toast": "Замовлення {orderNumber} успішно скасовано",
-    "cancel_error_toast": "Не вдалося скасувати замовлення"
+    "cancel_error_toast": "Не вдалося скасувати замовлення",
+    "btn_contact_support": "Підтримка WhatsApp"
   },
   "profile": {
     "title": "Профіль і Налаштування",
@@ -275,6 +278,8 @@
     "about_title": "Про сервіс {brand}",
     "rules_schedule": "⏰ Прийом замовлень до 23:00 попереднього дня • Доставка 9:00–12:00",
     "rules_pricing": "🧾 Оплата: Чеки з ринку + сервісний збір 10% + доставка ($1 / $2 / $3.50). Оплата готівкою або переказом за фактом доставки",
+    "support_whatsapp": "Підтримка (WhatsApp):",
+    "support_email": "Ел. пошта:",
     "account_title": "Акаунт та вхід",
     "status_online": "У мережі",
     "status_guest": "Гість",
@@ -528,6 +533,7 @@
     },
     "footer": {
       "link_shop": "Ринок",
+      "link_whatsapp_support": "Підтримка WhatsApp",
       "link_workbench": "UI Workbench",
       "link_admin": "Панель закупника 🔒",
       "copy_headline": "• Чесні продукти з ранкового ринку з доставкою до полудня.",
@@ -573,7 +579,6 @@
     "section_rights_title": "6. Ваші права та видалення даних (Право на забуття)",
     "rights_desc": "Ви маєте право будь-якої миті подати запит на повний експорт або безповоротне видалення вашого профілю, контактних даних та історії замовлень із хмарної бази даних.",
     "rights_contact_intro": "Для запиту на видалення даних зв'яжіться зі службою підтримки {brand} за зручним каналом:",
-    "rights_contact_tg": "Telegram:",
     "rights_contact_wa": "WhatsApp:",
     "rights_contact_email": "Ел. пошта:",
     "footer_note": "{brand} • Консьєрж-доставка свіжих продуктів зі свіжого ранкового ринку"

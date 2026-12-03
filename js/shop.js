@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.90';
+const SHOP_VERSION = '1.5.96';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -1833,9 +1833,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.90', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.90', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.90', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.96', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.96', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.96', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -3221,6 +3221,11 @@ class ShopApp {
         ? getDeliveryZoneByDistance(2.0)
         : { zoneId: 'zone_2', fee: 2.00, name: 'Зона 2', zoneKey: 'zone_2_name' };
       this.updateDeliveryMapBadge(zoneInfo);
+    } else {
+      this.currentDeliveryZone = null;
+      this.currentDeliveryFee = null;
+      this.currentDeliveryDistance = null;
+      this.resetDeliveryMapStatus('deliveryMapStatusText', 'deliveryMapStatusBadge');
     }
 
     // Auto-collapse delivery & preferences sections when required fields are valid
@@ -3503,6 +3508,18 @@ class ShopApp {
     }, 340);
   }
 
+  resetDeliveryMapStatus(textElId, badgeElId) {
+    const badgeText = document.getElementById(textElId);
+    const badgeContainer = document.getElementById(badgeElId);
+    if (badgeContainer) {
+      badgeContainer.classList.remove('is-clarify', 'is-blocked');
+    }
+    if (badgeText) {
+      badgeText.setAttribute('data-i18n', 'cart.location_not_selected');
+      badgeText.textContent = this.t('cart.location_not_selected', 'Точка доставки ещё не выбрана');
+    }
+  }
+
   updateDeliveryMapBadge(zoneInfo, roadKm, durationMin) {
     const badgeText = document.getElementById('deliveryMapStatusText');
     const badgeContainer = document.getElementById('deliveryMapStatusBadge');
@@ -3536,6 +3553,7 @@ class ShopApp {
       : 3.50;
 
     if (badgeText) {
+      badgeText.removeAttribute('data-i18n');
       if (zoneInfo.isBlocked) {
         badgeText.textContent = `${zoneName}${infoStr}`;
       } else if (zoneInfo.isOutsideCity) {
@@ -4581,6 +4599,8 @@ class ShopApp {
     const marketLabel = window.i18n ? window.i18n.t('orders.market_label') : 'Рынок:';
     const feeDeliveryLabel = window.i18n ? window.i18n.t('orders.fee_delivery_label') : 'Услуга + Доставка:';
     const totalLabel = window.i18n ? window.i18n.t('orders.total_label') : 'Итого:';
+    const replacementLabel = window.i18n ? window.i18n.t('orders.replacement_label') : 'При отсутствии товара:';
+    const support = this.getSupportContacts();
     const currentLocale = window.i18n?.currentLang || 'ru';
     const localeCode = currentLocale === 'ua' ? 'uk-UA' : currentLocale === 'km' ? 'km-KH' : currentLocale === 'en' ? 'en-US' : 'ru-RU';
 
@@ -4621,8 +4641,9 @@ class ShopApp {
           </div>
 
           <div class="settings-section-body">
-            <div class="order-replacement-policy-tag" style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">
-              ${this.formatReplacementPolicy(order.replacement_policy || order.replace_rule)}
+            <div class="order-replacement-policy-tag">
+              <span class="order-replacement-label">${this.escapeHtml(replacementLabel)}</span>
+              <span class="order-replacement-value">${this.formatReplacementPolicy(order.replacement_policy || order.replace_rule)}</span>
             </div>
 
             <!-- Items preview -->
@@ -4693,6 +4714,12 @@ class ShopApp {
                 <button type="button" class="btn-order-cancel" data-cancel-order-id="${this.escapeHtml(order.id || '')}" data-cancel-order-num="${this.escapeHtml(order.order_number)}">
                   ${this.escapeHtml(this.t('orders.btn_cancel_order', 'Отменить заказ'))}
                 </button>
+              </div>
+            ` : ['shopping', 'purchasing', 'delivering'].includes(order.status) ? `
+              <div class="order-card-actions">
+                <a href="${this.escapeHtml(support.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="btn-order-support">
+                  ${this.escapeHtml(this.t('orders.btn_contact_support', 'Поддержка WhatsApp'))}: ${this.escapeHtml(support.whatsappPhone)}
+                </a>
               </div>
             ` : ''}
           </div>
@@ -4780,6 +4807,19 @@ class ShopApp {
       const errMsg = err?.message || this.t('orders.cancel_error_toast', 'Не удалось отменить заказ');
       this.showToast(errMsg, 'warning', 5000);
     }
+  }
+
+  /**
+   * Returns centralized support contact details with safe defaults.
+   */
+  getSupportContacts() {
+    const brandSupport = window.FreshMarketBrand?.current?.support || {};
+    return {
+      whatsappPhone: brandSupport.whatsappPhone || '+855 71 229 9861',
+      whatsappUrl: brandSupport.whatsappUrl || 'https://wa.me/855712299861',
+      email: brandSupport.email || 'bongdarignac@proton.me',
+      emailUrl: brandSupport.emailUrl || 'mailto:bongdarignac@proton.me'
+    };
   }
 
   calculateOrderFinancials(order) {
@@ -4893,6 +4933,9 @@ class ShopApp {
     const aboutTitle = t('profile.about_title', `О сервисе ${brandName}`);
     const rulesSchedule = t('profile.rules_schedule', '⏰ Приём заказов до 23:00 • Доставка 9:00–12:00');
     const rulesPricing = t('profile.rules_pricing', '🧾 Оплата: Чеки с рынка + сервисный сбор 10% + доставка ($1 / $2 / $3.50)');
+    const support = this.getSupportContacts();
+    const supportWhatsappLabel = t('profile.support_whatsapp', 'Поддержка (WhatsApp):');
+    const supportEmailLabel = t('profile.support_email', 'Эл. почта:');
     const accountTitle = t('profile.account_title', 'Аккаунт и вход');
     const statusOnline = t('profile.status_online', 'В сети');
     const statusGuest = t('profile.status_guest', 'Гость');
@@ -4909,11 +4952,12 @@ class ShopApp {
     const presetVillaText = t('cart.preset_villa', 'Вилла');
     const presetOtherText = t('cart.preset_other', 'Другое');
     const addressLocationLabelText = t('cart.address_location_label', 'Точка на карте / Адрес *:');
-    const addressPlaceholderText = t('cart.address_placeholder', 'Улица, дом или ссылка на карту');
+    const addressPlaceholderText = t('cart.address_placeholder', 'Нажмите кнопку для определения локации или вставьте из буфера');
+    const btnGetLocationText = t('cart.btn_get_location', 'Моё местоположение');
     const mapHintText = t('cart.map_hint', 'Перетащите метку 📍 для выбора точки');
     const geodataPrivacyHintText = t('cart.geodata_privacy_hint', 'Конфиденциальность геоданных');
     const geodataBtnTitle = t('cart.geodata_btn_label', 'Подробнее о геоданных');
-    const defaultZoneStatusText = t('cart.zone_1_name', 'Зона 1: Центр ($1.00)');
+    const defaultZoneStatusText = t('cart.location_not_selected', 'Точка доставки ещё не выбрана');
     const saveContactsText = t('profile.save_contacts_btn', 'Сохранить контакты');
     const installAppText = t('profile.install_app_btn', 'Установить приложение');
     const howItWorksText = t('profile.how_it_works_btn', `Как работает ${brandName}`);
@@ -5136,8 +5180,8 @@ class ShopApp {
 
             <!-- Custom Location / Address Name (e.g. Home, Office, Villa, Other) -->
             <div class="form-group" style="margin-top: 10px; margin-bottom: 8px;">
-              <label class="field-label" for="profileAddressName" style="margin-bottom: 2px;">${addressNameLabelText}</label>
-              <div class="messenger-selector address-preset-selector" id="profileAddressPresetSelector" style="margin-top: 6px; margin-bottom: 8px;">
+              <label class="field-label" for="profileAddressName">${addressNameLabelText}</label>
+              <div class="messenger-selector address-preset-selector" id="profileAddressPresetSelector" style="margin-top: 0; margin-bottom: 2px;">
                 <button type="button" class="messenger-pill address-preset-pill ${isProfileHomeActive ? 'active' : ''}" data-preset="home">${presetHomeText}</button>
                 <button type="button" class="messenger-pill address-preset-pill ${isProfileOfficeActive ? 'active' : ''}" data-preset="office">${presetOfficeText}</button>
                 <button type="button" class="messenger-pill address-preset-pill ${isProfileVillaActive ? 'active' : ''}" data-preset="villa">${presetVillaText}</button>
@@ -5146,27 +5190,36 @@ class ShopApp {
               <input type="text" id="profileAddressName" class="text-input" placeholder="${addressNamePlaceholderText}" value="${this.escapeHtml(localizedProfileAddrName)}" />
             </div>
 
-            <label class="field-label" for="profileAddress" style="margin-top: 6px;">${addressLocationLabelText}</label>
-            <div class="input-action-wrapper">
-              <input type="text" id="profileAddress" class="text-input" placeholder="${addressPlaceholderText}" value="${this.escapeHtml(address)}" />
-              <button type="button" class="input-trailing-btn" id="btnGetProfileLocation" title="Моё местоположение" aria-label="Моё местоположение">
-                📍
-              </button>
-            </div>
-
-            <!-- Mini-Map Interactive Delivery Radius for Profile -->
-            <div class="delivery-mini-map-wrap" id="profileMiniMapWrap">
-              <div id="profileMiniMap" class="delivery-mini-map"></div>
-              <div class="delivery-map-status-bar" id="profileMapStatusBar">
-                <span class="delivery-map-status-badge" id="profileMapStatusBadge">
-                  <span>📍</span> <span id="profileMapStatusText">${defaultZoneStatusText}</span>
-                </span>
-                <span class="delivery-map-status-hint">${mapHintText}</span>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="field-label" for="profileAddress">${addressLocationLabelText}</label>
+              <div class="input-action-wrapper">
+                <input type="text" id="profileAddress" class="text-input" placeholder="${this.escapeHtml(addressPlaceholderText)}" value="${this.escapeHtml(address)}" />
+                <button type="button" class="input-trailing-btn" id="btnGetProfileLocation" title="${this.escapeHtml(btnGetLocationText)}" aria-label="${this.escapeHtml(btnGetLocationText)}">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="7"></circle>
+                    <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"></circle>
+                    <line x1="12" y1="2" x2="12" y2="5"></line>
+                    <line x1="12" y1="19" x2="12" y2="22"></line>
+                    <line x1="2" y1="12" x2="5" y2="12"></line>
+                    <line x1="19" y1="12" x2="22" y2="12"></line>
+                  </svg>
+                </button>
               </div>
-            </div>
-            <div class="delivery-map-privacy-note" id="btnProfileGeodataPrivacyWrap" role="button" tabindex="0">
-              <span>${geodataPrivacyHintText}</span>
-              <button type="button" class="btn-help-badge" id="btnProfileGeodataPrivacy" aria-label="Подробнее о геоданных" title="${geodataBtnTitle}">?</button>
+
+              <!-- Mini-Map Interactive Delivery Radius for Profile -->
+              <div class="delivery-mini-map-wrap" id="profileMiniMapWrap">
+                <div id="profileMiniMap" class="delivery-mini-map"></div>
+                <div class="delivery-map-status-bar" id="profileMapStatusBar">
+                  <span class="delivery-map-status-badge" id="profileMapStatusBadge">
+                    <span>📍</span> <span id="profileMapStatusText" data-i18n="cart.location_not_selected">${defaultZoneStatusText}</span>
+                  </span>
+                  <span class="delivery-map-status-hint">${mapHintText}</span>
+                </div>
+              </div>
+              <div class="delivery-map-privacy-note" id="btnProfileGeodataPrivacyWrap" role="button" tabindex="0">
+                <span>${geodataPrivacyHintText}</span>
+                <button type="button" class="btn-help-badge" id="btnProfileGeodataPrivacy" aria-label="Подробнее о геоданных" title="${geodataBtnTitle}">?</button>
+              </div>
             </div>
             
             <button type="button" class="btn btn-primary" id="btnSaveProfileDetails" style="margin-top: 10px; width: 100%;">
@@ -5271,6 +5324,8 @@ class ShopApp {
             <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 6px;">
               <div>${rulesSchedule}</div>
               <div>${rulesPricing}</div>
+              <div>${this.escapeHtml(supportWhatsappLabel)} <a href="${this.escapeHtml(support.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="profile-support-link">${this.escapeHtml(support.whatsappPhone)}</a></div>
+              <div>${this.escapeHtml(supportEmailLabel)} <a href="${this.escapeHtml(support.emailUrl)}" class="profile-support-link">${this.escapeHtml(support.email)}</a></div>
             </div>
             <button type="button" class="btn btn-secondary" id="btnShowOnboardingFromProfile" style="width: 100%; margin-top: 4px;">
               ${howItWorksText}
@@ -5876,6 +5931,10 @@ class ShopApp {
 
     // 6. Reset UI components
     this.syncCartAddressPresetPills('');
+    this.currentDeliveryZone = null;
+    this.currentDeliveryFee = null;
+    this.currentDeliveryDistance = null;
+    this.resetDeliveryMapStatus('deliveryMapStatusText', 'deliveryMapStatusBadge');
     const recentContainer = document.getElementById('recentLocationsContainer');
     if (recentContainer) recentContainer.style.display = 'none';
     const recentList = document.getElementById('recentLocationsList');
@@ -6055,6 +6114,7 @@ class ShopApp {
       }
     }
 
+    badgeText.removeAttribute('data-i18n');
     if (zoneInfo.isBlocked || zoneInfo.isOutsideCity) {
       badgeText.textContent = `${zoneName}${infoStr}`;
     } else {

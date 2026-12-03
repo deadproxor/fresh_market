@@ -180,8 +180,9 @@
     "btn_get_location": "ទីតាំងរបស់ខ្ញុំ",
     "btn_detecting_location": "កំពុងកំណត់...",
     "recent_locations_title": "ទីតាំងថ្មីៗ៖",
-    "address_placeholder": "ផ្លូវ ផ្ទះ ឬតំណភ្ជាប់ផែនទី",
+    "address_placeholder": "ចុចប៊ូតុងដើម្បីរកទីតាំង ឬបិទភ្ជាប់ពីក្តារតម្បៀតខ្ទាស់",
     "map_hint": "អូសសញ្ញា 📍 ដើម្បីជ្រើសរើសទីតាំង",
+    "location_not_selected": "មិនទាន់ជ្រើសរើសទីតាំងដឹកជញ្ជូនទេ",
     "geodata_privacy_hint": "ភាពឯកជនទិន្នន័យភូមិសាស្ត្រ",
     "geodata_btn_label": "ស្វែងយល់បន្ថែមអំពីភាពឯកជនទិន្នន័យទីតាំង",
     "geodata_modal_title": "ភាពឯកជន និងទិន្នន័យទីតាំង",
@@ -251,6 +252,7 @@
     "market_label": "ផ្សារ៖",
     "fee_delivery_label": "សេវា + ដឹកជញ្ជូន៖",
     "total_label": "សរុប៖",
+    "replacement_label": "ប្រសិនបើអស់ទំនិញ៖",
     "tab_current": "បច្ចុប្បន្ន",
     "tab_archive": "ប័ណ្ណសារ",
     "empty_current_title": "មិនមានការបញ្ជាទិញបច្ចុប្បន្នទេ",
@@ -264,7 +266,8 @@
     "btn_confirm_cancel": "បាទ/ចាស បោះបង់",
     "cancelling_toast": "កំពុងបោះបង់ការបញ្ជាទិញ...",
     "cancelled_success_toast": "ការបញ្ជាទិញ {orderNumber} ត្រូវបានបោះបង់ដោយជោគជ័យ",
-    "cancel_error_toast": "មិនអាចបោះបង់ការបញ្ជាទិញបានទេ"
+    "cancel_error_toast": "មិនអាចបោះបង់ការបញ្ជាទិញបានទេ",
+    "btn_contact_support": "ជំនួយ WhatsApp"
   },
   "profile": {
     "title": "គណនី និងការកំណត់",
@@ -275,6 +278,8 @@
     "about_title": "អំពីសេវាកម្ម {brand}",
     "rules_schedule": "⏰ កុម្ម៉ង់មុនម៉ោង ២៣:០០ យប់ថ្ងៃមុន • ដឹកជញ្ជូន ៩:០០–១២:០០",
     "rules_pricing": "🧾 ការទូទាត់៖ វិក្កយបត្រផ្សារ + សេវាទិញ ១០% + ដឹកជញ្ជូន ($១ / $២ / $៣.៥០)។ ទូទាត់សាច់ប្រាក់ ឬផ្ទេរប្រាក់ពេលទទួលទំនិញ",
+    "support_whatsapp": "ជំនួយ (WhatsApp)៖",
+    "support_email": "អ៊ីមែល៖",
     "account_title": "គណនី និងការចូល",
     "status_online": "ភ្ជាប់រួច",
     "status_guest": "ភ្ញៀវ",
@@ -528,6 +533,7 @@
     },
     "footer": {
       "link_shop": "ផ្សារ",
+      "link_whatsapp_support": "ជំនួយ WhatsApp",
       "link_workbench": "UI Workbench",
       "link_admin": "ផ្ទាំងអ្នកទិញ 🔒",
       "copy_headline": "• ទំនិញផ្សារពេលព្រឹកដ៏ស្មោះត្រង់ ដឹកជញ្ជូនមុនថ្ងៃត្រង់។",
@@ -573,7 +579,6 @@
     "section_rights_title": "៦. សិទ្ធិរបស់អ្នក និងការលុបទិន្នន័យ (សិទ្ធិត្រូវបានបំភ្លេចចោល)",
     "rights_desc": "អ្នកមានសិទ្ធិស្នើសុំការនាំចេញទិន្នន័យពេញលេញ ឬការលុបគណនី ព័ត៌មានទំនាក់ទំនង និងប្រវត្តិការបញ្ជាទិញរបស់អ្នកជាអចិន្ត្រៃយ៍ពីមូលដ្ឋានទិន្នន័យគ្រប់ពេលវេលា។",
     "rights_contact_intro": "ដើម្បីស្នើសុំការលុបទិន្នន័យ សូមទាក់ទងផ្នែកគាំទ្រ {brand} តាមរយៈបណ្តាញខាងក្រោម៖",
-    "rights_contact_tg": "Telegram៖",
     "rights_contact_wa": "WhatsApp៖",
     "rights_contact_email": "អ៊ីមែល៖",
     "footer_note": "{brand} • សេវាកម្មទិញ និងដឹកជញ្ជូនបន្លែផ្លែឈើស្រស់ពីផ្សារព្រឹកដោយផ្ទាល់"

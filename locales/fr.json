@@ -180,8 +180,9 @@
     "btn_get_location": "Ma position",
     "btn_detecting_location": "Détection...",
     "recent_locations_title": "Lieux récents :",
-    "address_placeholder": "Rue, bâtiment ou lien GPS",
+    "address_placeholder": "Appuyez pour détecter votre position ou collez un lien",
     "map_hint": "Déplacez le repère 📍 pour choisir un point",
+    "location_not_selected": "Point de livraison non défini",
     "geodata_privacy_hint": "Confidentialité des géodonnées",
     "geodata_btn_label": "En savoir plus sur la confidentialité des géodonnées",
     "geodata_modal_title": "Confidentialité et géodonnées",
@@ -251,6 +252,7 @@
     "market_label": "Marché :",
     "fee_delivery_label": "Service + Livraison :",
     "total_label": "Total :",
+    "replacement_label": "Si indisponible :",
     "tab_current": "En cours",
     "tab_archive": "Archives",
     "empty_current_title": "Aucune commande en cours",
@@ -264,7 +266,8 @@
     "btn_confirm_cancel": "Oui, annuler",
     "cancelling_toast": "Annulation de la commande...",
     "cancelled_success_toast": "La commande {orderNumber} a été annulée avec succès",
-    "cancel_error_toast": "Impossible d'annuler la commande"
+    "cancel_error_toast": "Impossible d'annuler la commande",
+    "btn_contact_support": "Support WhatsApp"
   },
   "profile": {
     "title": "Profil & Paramètres",
@@ -275,6 +278,8 @@
     "about_title": "À propos du service {brand}",
     "rules_schedule": "⏰ Commandes avant 23h00 la veille • Livraison 9h00 – 12h00",
     "rules_pricing": "🧾 Tarification : Tickets réels + 10% de frais de service + livraison (1 $ / 2 $ / 3,50 $). Espèces ou virement à la livraison",
+    "support_whatsapp": "Support (WhatsApp) :",
+    "support_email": "E-mail :",
     "account_title": "Compte & Connexion",
     "status_online": "En ligne",
     "status_guest": "Invité",
@@ -528,6 +533,7 @@
     },
     "footer": {
       "link_shop": "Marché",
+      "link_whatsapp_support": "Support WhatsApp",
       "link_workbench": "UI Workbench",
       "link_admin": "Espace acheteur 🔒",
       "copy_headline": "• Produits frais du marché matinal livrés avant midi.",
@@ -573,7 +579,6 @@
     "section_rights_title": "6. Vos droits et suppression des données (Droit à l'oubli)",
     "rights_desc": "Vous pouvez demander à tout moment l'exportation complète ou la suppression définitive de votre compte, de vos coordonnées et de votre historique de commandes de notre base de données.",
     "rights_contact_intro": "Pour demander la suppression de vos données, veuillez contacter l'assistance {brand} via l'un des canaux suivants :",
-    "rights_contact_tg": "Telegram :",
     "rights_contact_wa": "WhatsApp :",
     "rights_contact_email": "E-mail :",
     "footer_note": "{brand} • Conciergerie matinale de produits frais livrés à votre porte"

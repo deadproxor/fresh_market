@@ -53,6 +53,12 @@
     adminTitle: 'Riper Admin',
     orderPrefix: 'RP',
     adminEmailPlaceholder: 'admin@riper.app',
+    support: {
+      whatsappPhone: '+855 71 229 9861',
+      whatsappUrl: 'https://wa.me/855712299861',
+      email: 'bongdarignac@proton.me',
+      emailUrl: 'mailto:bongdarignac@proton.me'
+    },
     logos: {
       mode: 'image', // 'image' | 'svg' | 'emoji'
       headerLogo: 'assets/brand/riper_logo_icon_letter.png',
@@ -207,6 +213,29 @@
           el.setAttribute('placeholder', b.adminEmailPlaceholder);
         }
       });
+
+      // 5b. Support contact links and text
+      const support = b.support || {};
+      if (support.whatsappUrl) {
+        root.querySelectorAll('[data-brand-support-wa-href]').forEach(el => {
+          el.setAttribute('href', support.whatsappUrl);
+        });
+      }
+      if (support.whatsappPhone) {
+        root.querySelectorAll('[data-brand-support-wa-phone]').forEach(el => {
+          el.textContent = support.whatsappPhone;
+        });
+      }
+      if (support.emailUrl) {
+        root.querySelectorAll('[data-brand-support-email-href]').forEach(el => {
+          el.setAttribute('href', support.emailUrl);
+        });
+      }
+      if (support.email) {
+        root.querySelectorAll('[data-brand-support-email-text]').forEach(el => {
+          el.textContent = support.email;
+        });
+      }
 
       // 6. Logo containers
       root.querySelectorAll('[data-brand-logo]').forEach(el => {
