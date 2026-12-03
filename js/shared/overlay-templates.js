@@ -73,7 +73,7 @@
         <div class="geo-gate-top">
           <div class="geo-gate-brand">
             <span class="geo-gate-logo">
-              <img src="${logoSrc}" class="brand-logo-img" alt="${brand.name}" loading="eager" />
+              <img src="${logoSrc}" alt="${brand.name}" loading="eager" />
             </span>
             <!--span data-brand-name>${brand.name}</span-->
           </div>

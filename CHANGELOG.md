@@ -1728,6 +1728,8 @@ flowchart TD
   * **Локализация диалога и плейсхолдеров (`js/shared/overlay-templates.js`, `locales/{ru,ua,fr,km}.json`):** на кнопку `#dialogBtnCancel` добавлен атрибут `data-i18n="common.cancel"`, а в `privacy_geodata.thirdparty_desc` унифицирован токен `{brand}` во всех 5 языковых версиях (`531` ключ, 100% паритет плейсхолдеров). Версии синхронизированы до `v1.5.88`.
 * [x] **Синхронизация заголовка `landing.cta.heading` во всех локалях (`v1.5.89` Locales & Landing):**
   * **Заголовок CTA (`locales/{ru,ua,en,fr,km}.json`, `index.html`):** под обновлённый русский вариант `«Мы сходим на рынок вместо вас!»` синхронизированы переводы на украинский, английский, французский и кхмерский языки, а также английский фолбэк в `index.html` (`531` ключ, 100% паритет). Версии синхронизированы до `v1.5.89`.
+* [x] **Фикс отображения wordmark-логотипа Geo-Gate в Safari (`v1.5.90` Components & Overlays):**
+  * **Пропорциональная геометрия (`css/components.css`, `js/shared/overlay-templates.js`):** у `.geo-gate-logo` убраны `overflow: hidden` / `border-radius`, для `.geo-gate-logo img` заменено `width: 100%` на `width: auto; height: 100%; display: block;` и удалён квадратный класс `.brand-logo-img` в шаблоне Geo-Gate (плюс `flex-shrink: 0` для `.lang-dropdown-container`), чтобы Safari корректно вычислял ширину широкого wordmark-логотипа слева без наезда на кнопку языка. Версии синхронизированы до `v1.5.90`.
 
 
 
