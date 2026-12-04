@@ -5037,3 +5037,291 @@ body.geo-gate-locked .onboarding-overlay {
   outline: 2px solid var(--accent-emerald, #10b981);
   outline-offset: 2px;
 }
+
+/* ==========================================================================
+   23. CONTENT PRELOADERS & SKELETON LOADERS (.skeleton-*)
+   ========================================================================== */
+.skeleton-shimmer,
+.is-media-loading {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-shimmer {
+  background-color: rgba(15, 23, 42, 0.09);
+  border-radius: 6px;
+}
+
+.is-media-loading {
+  background-color: var(--bg-card-subtle, #f0f0f3);
+}
+
+.skeleton-shimmer::after,
+.is-media-loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: skeletonShimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.is-media-loading > img {
+  opacity: 0;
+}
+
+.is-media-ready > img {
+  opacity: 1;
+  transition: opacity 0.28s ease;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after,
+  .is-media-loading::after {
+    animation: none;
+    transform: none;
+    background: none;
+  }
+}
+
+/* Atomic Skeleton Shapes */
+.skeleton-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-circle-sm {
+  width: 44px;
+  height: 44px;
+}
+
+.skeleton-circle-lg {
+  width: 68px;
+  height: 68px;
+}
+
+.skeleton-rect {
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.skeleton-title {
+  height: 18px;
+  width: 56%;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.skeleton-line {
+  height: 10px;
+  width: 100%;
+  border-radius: 9999px;
+}
+
+.skeleton-pill {
+  height: 34px;
+  width: 88px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.skeleton-w-95 { width: 95%; }
+.skeleton-w-90 { width: 90%; }
+.skeleton-w-80 { width: 80%; }
+.skeleton-w-70 { width: 70%; }
+.skeleton-w-60 { width: 60%; }
+.skeleton-w-45 { width: 45%; }
+.skeleton-w-30 { width: 30%; }
+
+/* Pattern 1: Horizontal Avatar + Text Lines Card */
+.skeleton-row-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.skeleton-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Pattern 2: Category Grid Tile Skeleton */
+.skeleton-category-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  aspect-ratio: 1 / 1;
+  box-shadow: var(--shadow-sm);
+}
+
+.skeleton-category-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.skeleton-category-label {
+  height: 10px;
+  width: 68%;
+  border-radius: 9999px;
+}
+
+/* Pattern 3: Horizontal Filter Pills Skeleton */
+.skeleton-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 4px 0;
+}
+
+/* Pattern 4: Shop Product Card Skeleton (adapts to 1 / 2 / 3 cols) */
+.skeleton-product-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.skeleton-product-media {
+  width: 100%;
+  aspect-ratio: 100 / 70;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.skeleton-product-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.shop-products-grid.layout-grid-1 .skeleton-product-card {
+  flex-direction: row;
+  align-items: center;
+  padding: 12px;
+  gap: 14px;
+}
+
+.shop-products-grid.layout-grid-1 .skeleton-product-media {
+  width: 72px;
+  height: 72px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.shop-products-grid.layout-grid-1 .skeleton-product-body {
+  flex: 1;
+}
+
+.shop-products-grid.layout-grid-3 .skeleton-product-card {
+  padding: 6px;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+}
+
+.shop-products-grid.layout-grid-3 .skeleton-product-media {
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+}
+
+/* Pattern 5: Order Card Skeleton */
+.skeleton-orders-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton-order-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.skeleton-order-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skeleton-order-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.skeleton-order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.skeleton-order-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.skeleton-order-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}

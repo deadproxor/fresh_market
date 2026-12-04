@@ -19,7 +19,7 @@
     { id: 'dairy_eggs', name: 'Молочные продукты и яйца', icon: '🥚', img: 'assets/categories/dairy_eggs.png', name_en: 'Dairy & Eggs', name_kh: 'ទឹកដោះគោ និងស៊ុត' },
     { id: 'mushrooms', name: 'Грибы', icon: '🍄', img: 'assets/categories/mushrooms.png', name_en: 'Mushrooms', name_kh: 'ផ្សិត' },
     { id: 'homemade', name: 'Домашние продукты', icon: '🍯', img: 'assets/categories/homemade.png', name_en: 'Homemade', name_kh: 'ផលិតផលធ្វើនៅផ្ទះ' },
-    { id: 'street_exotic', name: 'Уличная экзотика', icon: '🦗', img: 'assets/categories/street_exotic.png', name_en: 'Street Exotic', name_kh: 'អាហារប្លែកៗតាមផ្លូវ' },
+    { id: 'street_exotic', name: 'Стритфуд', icon: '🦗', img: 'assets/categories/street_exotic.png', name_en: 'Streetfood', name_kh: 'អាហារតាមផ្លូវ' },
     { id: 'other', name: 'Другое', icon: '📦', img: 'assets/categories/other.png', name_en: 'Other', name_kh: 'ផ្សេងៗ' }
   ];
 

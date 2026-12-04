@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.96';
+const APP_VERSION = '1.5.98';
 window.APP_VERSION = APP_VERSION;
 
 const ALLOWED_GEMINI_MODELS = [
@@ -41,14 +41,23 @@ const CATEGORIES = (Array.isArray(window.FRESHMARKET_CATEGORIES) && window.FRESH
     { id: 'dairy_eggs', name: 'Молочные продукты и яйца', icon: '🥚' },
     { id: 'mushrooms', name: 'Грибы', icon: '🍄' },
     { id: 'homemade', name: 'Домашние продукты', icon: '🍯' },
-    { id: 'street_exotic', name: 'Уличная экзотика', icon: '🦗' },
+    { id: 'street_exotic', name: 'Стритфуд', icon: '🦗' },
     { id: 'other', name: 'Другое', icon: '📦' }
   ];
 
 function normalizeCategoryToSlug(cat) {
   if (!cat || typeof cat !== 'string') return 'other';
   const trimmed = cat.trim();
-  const found = CATEGORIES.find(c => c.id === trimmed || c.name.toLowerCase() === trimmed.toLowerCase());
+  const lower = trimmed.toLowerCase();
+  // Backward compatibility for legacy Streetfood category labels
+  if (lower === 'уличная экзотика' || lower === 'street exotic') {
+    return 'street_exotic';
+  }
+  const found = CATEGORIES.find(c => (
+    c.id === trimmed ||
+    c.name.toLowerCase() === lower ||
+    (c.name_en && c.name_en.toLowerCase() === lower)
+  ));
   return found ? found.id : 'other';
 }
 

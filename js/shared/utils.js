@@ -490,6 +490,133 @@ const FreshMarketToast = (() => {
   };
 })();
 
+/**
+ * Shared Skeleton Preloader HTML generators & media loading binder
+ */
+const FreshMarketSkeletons = (() => {
+  function repeatHtml(count, renderItem) {
+    const n = Math.max(1, Number(count) || 1);
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      html += renderItem(i);
+    }
+    return html;
+  }
+
+  function rowCard() {
+    return `
+      <div class="skeleton-row-card" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-circle"></div>
+        <div class="skeleton-row-body">
+          <div class="skeleton-shimmer skeleton-title"></div>
+          <div class="skeleton-shimmer skeleton-line"></div>
+          <div class="skeleton-shimmer skeleton-line"></div>
+          <div class="skeleton-shimmer skeleton-line skeleton-w-95"></div>
+          <div class="skeleton-shimmer skeleton-line skeleton-w-80"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function categoryGrid(count = 9) {
+    return repeatHtml(count, () => `
+      <div class="skeleton-category-card" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-category-icon"></div>
+        <div class="skeleton-shimmer skeleton-category-label"></div>
+      </div>
+    `);
+  }
+
+  function filterPills(count = 6) {
+    const widths = [74, 102, 86, 112, 92, 78];
+    const items = repeatHtml(count, (idx) => {
+      const w = widths[idx % widths.length];
+      return `<div class="skeleton-shimmer skeleton-pill" style="width: ${w}px;"></div>`;
+    });
+    return `<div class="skeleton-pills-row" aria-hidden="true">${items}</div>`;
+  }
+
+  function productGrid(count = 6) {
+    return repeatHtml(count, () => `
+      <div class="skeleton-product-card" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-product-media"></div>
+        <div class="skeleton-product-body">
+          <div class="skeleton-shimmer skeleton-title" style="width: 72%; height: 15px; margin-bottom: 2px;"></div>
+          <div class="skeleton-shimmer skeleton-line skeleton-w-90"></div>
+          <div class="skeleton-shimmer skeleton-line skeleton-w-60"></div>
+          <div class="skeleton-product-meta">
+            <div class="skeleton-shimmer skeleton-line skeleton-w-45" style="height: 12px;"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-30" style="height: 12px;"></div>
+          </div>
+        </div>
+      </div>
+    `);
+  }
+
+  function ordersList(count = 3) {
+    const cards = repeatHtml(count, () => `
+      <div class="skeleton-order-card" aria-hidden="true">
+        <div class="skeleton-order-header">
+          <div class="skeleton-order-title-col">
+            <div class="skeleton-shimmer skeleton-line skeleton-w-45" style="height: 15px;"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-70"></div>
+          </div>
+          <div class="skeleton-shimmer skeleton-pill" style="width: 78px; height: 26px;"></div>
+        </div>
+        <div class="skeleton-order-items">
+          <div class="skeleton-order-item-row">
+            <div class="skeleton-shimmer skeleton-line skeleton-w-60"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-30" style="max-width: 48px;"></div>
+          </div>
+          <div class="skeleton-order-item-row">
+            <div class="skeleton-shimmer skeleton-line skeleton-w-45"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-30" style="max-width: 42px;"></div>
+          </div>
+        </div>
+        <div class="skeleton-order-footer">
+          <div class="skeleton-shimmer skeleton-line skeleton-w-45"></div>
+          <div class="skeleton-shimmer skeleton-line skeleton-w-30" style="height: 16px; max-width: 74px;"></div>
+        </div>
+      </div>
+    `);
+    return `<div class="skeleton-orders-stack">${cards}</div>`;
+  }
+
+  function bindImagePreloaders(root = document, selector = '[data-media-preloader]') {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    root.querySelectorAll(selector).forEach((frame) => {
+      const img = frame.querySelector('img');
+      if (!img) return;
+      if (img.complete) {
+        frame.classList.remove('is-media-loading');
+        frame.classList.add('is-media-ready');
+        return;
+      }
+      frame.classList.add('is-media-loading');
+      frame.classList.remove('is-media-ready');
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        frame.classList.remove('is-media-loading');
+        frame.classList.add('is-media-ready');
+      };
+      img.addEventListener('load', finish, { once: true });
+      img.addEventListener('error', finish, { once: true });
+      setTimeout(finish, 6000);
+    });
+  }
+
+  return {
+    rowCard,
+    categoryGrid,
+    filterPills,
+    productGrid,
+    ordersList,
+    bindImagePreloaders
+  };
+})();
+
 if (typeof window !== 'undefined') {
   window.FreshMarketConfig = Object.freeze({
     SUPABASE_URL: 'https://qifazsptdgcskrchfocc.supabase.co',
@@ -498,6 +625,7 @@ if (typeof window !== 'undefined') {
   window.DEFAULT_SUPABASE_URL = window.FreshMarketConfig.SUPABASE_URL;
   window.DEFAULT_SUPABASE_KEY = window.FreshMarketConfig.SUPABASE_ANON_KEY;
   window.FreshMarketToast = FreshMarketToast;
+  window.FreshMarketSkeletons = FreshMarketSkeletons;
   window.sanitizeUrl = sanitizeUrl;
   window.escapeHtml = escapeHtml;
   window.generateUUID = generateUUID;
@@ -514,6 +642,7 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FreshMarketToast,
+    FreshMarketSkeletons,
     sanitizeUrl,
     escapeHtml,
     generateUUID,

@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.96';
+const SHOP_VERSION = '1.5.98';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -32,7 +32,7 @@ const CATEGORIES = (Array.isArray(window.FRESHMARKET_CATEGORIES) && window.FRESH
     { id: 'dairy_eggs', name: 'Молочные продукты и яйца', icon: '🥚', img: 'assets/categories/dairy_eggs.png' },
     { id: 'mushrooms', name: 'Грибы', icon: '🍄', img: 'assets/categories/mushrooms.png' },
     { id: 'homemade', name: 'Домашние продукты', icon: '🍯', img: 'assets/categories/homemade.png' },
-    { id: 'street_exotic', name: 'Уличная экзотика', icon: '🦗', img: 'assets/categories/street_exotic.png' },
+    { id: 'street_exotic', name: 'Стритфуд', icon: '🦗', img: 'assets/categories/street_exotic.png' },
     { id: 'other', name: 'Другое', icon: '📦', img: 'assets/categories/other.png' }
   ];
 
@@ -96,6 +96,7 @@ class ShopApp {
 
     this.initSplashScreen();
     this.initDomElements();
+    this.showLoadingState();
     const hasOAuthParams = this.hasOAuthCallbackParams();
     this.initSupabase();
     this.initGeoGate();
@@ -109,8 +110,8 @@ class ShopApp {
     if (window.i18n && typeof window.i18n.onReady === 'function') {
       window.i18n.onReady(() => {
         this.updateCartUi();
-        this.renderCategories();
         if (this.products && this.products.length > 0) {
+          this.renderCategories();
           this.renderProducts();
         }
         if (this.currentView === 'cart') {
@@ -1833,9 +1834,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.96', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.96', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.96', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.98', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.98', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.98', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -1972,6 +1973,7 @@ class ShopApp {
     }
 
     if (this.shopProductsGrid) {
+      this.shopProductsGrid.removeAttribute('aria-busy');
       this.shopProductsGrid.innerHTML = `
         <div class="empty-state offline-empty-state">
           <div class="empty-icon">📡</div>
@@ -1991,6 +1993,7 @@ class ShopApp {
     }
 
     if (this.shopCategoryGrid) {
+      this.shopCategoryGrid.removeAttribute('aria-busy');
       this.shopCategoryGrid.innerHTML = `
         <div class="empty-state offline-empty-state" style="grid-column: 1 / -1;">
           <div class="empty-icon">📡</div>
@@ -2011,22 +2014,47 @@ class ShopApp {
   }
 
   showLoadingState() {
+    this.applyShopLayout();
+    const skeletons = window.FreshMarketSkeletons;
+    const hasI18n = window.i18n && window.i18n.isReady;
+    const loadTitle = hasI18n ? window.i18n.t('shop.loading_title') : 'Загрузка свежих продуктов...';
+
+    if (this.shopCategoryGrid) {
+      this.shopCategoryGrid.setAttribute('aria-busy', 'true');
+      this.shopCategoryGrid.setAttribute('aria-label', loadTitle);
+      if (skeletons && typeof skeletons.categoryGrid === 'function') {
+        this.shopCategoryGrid.innerHTML = skeletons.categoryGrid(9);
+      }
+    }
+
+    if (this.shopCategoriesContainer) {
+      this.shopCategoriesContainer.setAttribute('aria-busy', 'true');
+      if (skeletons && typeof skeletons.filterPills === 'function') {
+        this.shopCategoriesContainer.innerHTML = skeletons.filterPills(6);
+      }
+    }
+
     if (this.shopProductsGrid) {
-      const hasI18n = window.i18n && window.i18n.isReady;
-      const loadTitle = hasI18n ? window.i18n.t('shop.loading_title') : 'Загрузка свежих продуктов...';
-      const loadDesc = hasI18n ? window.i18n.t('shop.loading_desc') : 'Связываемся с базой утреннего рынка';
-      this.shopProductsGrid.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-icon">🥬</div>
-          <div class="empty-title" data-i18n="shop.loading_title">${loadTitle}</div>
-          <div class="empty-desc" data-i18n="shop.loading_desc">${loadDesc}</div>
-        </div>
-      `;
+      this.shopProductsGrid.setAttribute('aria-busy', 'true');
+      this.shopProductsGrid.setAttribute('aria-label', loadTitle);
+      if (skeletons && typeof skeletons.productGrid === 'function') {
+        this.shopProductsGrid.innerHTML = skeletons.productGrid(6);
+      } else {
+        const loadDesc = hasI18n ? window.i18n.t('shop.loading_desc') : 'Связываемся с базой утреннего рынка';
+        this.shopProductsGrid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">🥬</div>
+            <div class="empty-title" data-i18n="shop.loading_title">${loadTitle}</div>
+            <div class="empty-desc" data-i18n="shop.loading_desc">${loadDesc}</div>
+          </div>
+        `;
+      }
     }
   }
 
   renderCategories() {
     if (!this.shopCategoriesContainer) return;
+    this.shopCategoriesContainer.removeAttribute('aria-busy');
 
     // Calculate count per category (case-insensitive & slug resilient)
     const counts = {};
@@ -2071,6 +2099,7 @@ class ShopApp {
 
     // Render Category Cards Grid on Home Screen
     if (this.shopCategoryGrid) {
+      this.shopCategoryGrid.removeAttribute('aria-busy');
       const mainCategories = CATEGORIES.filter((c) => c.id !== 'all');
       this.shopCategoryGrid.innerHTML = mainCategories.map((cat) => {
         const count = counts[cat.id] || 0;
@@ -2360,6 +2389,7 @@ class ShopApp {
 
   renderProducts() {
     if (!this.shopProductsGrid) return;
+    this.shopProductsGrid.removeAttribute('aria-busy');
 
     let filtered = this.products;
 
@@ -2447,7 +2477,7 @@ class ShopApp {
       // 1. Photo Container with In-Cart Badge, Price Badge and Add/Edit Button
       const photoBlock = `
         <div class="card-slider-viewport">
-          <div class="card-photo-container" data-id="${item.id}" title="${inCart ? editOrderTitle : addToCartTitle}">
+          <div class="card-photo-container" data-id="${item.id}" ${item.img_url ? 'data-media-preloader' : ''} title="${inCart ? editOrderTitle : addToCartTitle}">
             ${item.img_url ? `
               <img src="${this.sanitizeUrl(item.img_url)}" class="card-photo-full" alt="${this.escapeHtml(primaryName)}" loading="lazy" />
             ` : `
@@ -2511,6 +2541,10 @@ class ShopApp {
         }
       });
     });
+
+    if (window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.bindImagePreloaders === 'function') {
+      window.FreshMarketSkeletons.bindImagePreloaders(this.shopProductsGrid);
+    }
   }
 
   // ------------------------------------------------------------------------
@@ -4365,12 +4399,18 @@ class ShopApp {
 
     if (!silent) {
       const ordersLoading = window.i18n ? window.i18n.t('orders.loading') : 'Загрузка заказов...';
-      this.ordersModalBody.innerHTML = `
-        <div class="empty-state" style="padding: 30px 20px;">
-          <div class="empty-icon">⏳</div>
-          <div class="empty-title">${ordersLoading}</div>
-        </div>
-      `;
+      this.ordersModalBody.setAttribute('aria-busy', 'true');
+      this.ordersModalBody.setAttribute('aria-label', ordersLoading);
+      if (window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.ordersList === 'function') {
+        this.ordersModalBody.innerHTML = window.FreshMarketSkeletons.ordersList(3);
+      } else {
+        this.ordersModalBody.innerHTML = `
+          <div class="empty-state" style="padding: 30px 20px;">
+            <div class="empty-icon">⏳</div>
+            <div class="empty-title">${ordersLoading}</div>
+          </div>
+        `;
+      }
     }
 
     // 1. Sync any locally pending orders first if online and authenticated
@@ -4526,6 +4566,7 @@ class ShopApp {
 
   renderOrdersList(orders) {
     if (!this.ordersModalBody) return;
+    this.ordersModalBody.removeAttribute('aria-busy');
 
     if (Array.isArray(orders)) {
       this.cachedUserOrders = orders;

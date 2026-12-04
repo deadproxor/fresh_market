@@ -1749,6 +1749,13 @@ flowchart TD
   * **Локализации (`locales/{ru,ua,en,fr,km}.json`):** удалён неиспользуемый ключ `privacy_geodata.rights_contact_tg` во всех 5 языках (`536` ключей, 100% паритет). Версии синхронизированы до `v1.5.95`.
 * [x] **Удаление ссылки Email из футера лендинга (`v1.5.96` Landing):**
   * **Футер (`index.html`):** из `.footer-links-group` удалена ссылка `mailto:bongdarignac@proton.me` — в футере оставлены `Market`, `Privacy & Geodata` и `WhatsApp Support: +855 71 229 9861` (email сохранён в `privacy-geodata.html` и в разделе «О сервисе» профиля). Версии синхронизированы до `v1.5.96`.
+* [x] **Shimmer-прелоадеры контента (Skeleton Loaders) (`v1.5.97` Components, Shop & Landing):**
+  * **Дизайн-система и витрина компонентов (`css/components.css`, `components.html`):** добавлены базовые skeleton-примитивы (`.skeleton-shimmer`, `.skeleton-circle`, `.skeleton-title`, `.skeleton-line`, `.skeleton-pill`) и готовые пресеты (`.skeleton-row-card`, `.skeleton-category-card`, `.skeleton-product-card` для 1/2/3 колонок, `.skeleton-order-card`, `.is-media-loading` / `.is-media-ready`) с классическим shimmer-переливом и поддержкой `prefers-reduced-motion`; на странице `components.html` добавлена секция `#section-skeletons`.
+  * **Универсальный рендерер (`js/shared/utils.js`):** реализован модуль `FreshMarketSkeletons` с генераторами разметки и привязкой медиа-прелоадеров `bindImagePreloaders()`.
+  * **Магазин и лендинг (`js/shop.js`, `index.html`, `js/landing.js`, `css/landing.css`):** подключены skeleton-сетки в `#shopCategoryGrid`, `#shopCategoriesContainer`, `#shopProductsGrid` и `#ordersModalBody`, а также shimmer-подложка на загрузке фото товаров, фотосекций лендинга и тайлов карты `#unifiedMapUnderlay`. Версии синхронизированы до `v1.5.97`.
+* [x] **Переименование категории `Street Exotic` в `Streetfood` (`v1.5.98` Categories, Admin, Shop & Locales):**
+  * **Локализации (`locales/{ru,ua,en,fr,km}.json`):** ключ `categories.street_exotic` обновлён во всех 5 языках (`Стритфуд`, `Стрітфуд`, `Streetfood`, `Street-food`, `អាហារតាមផ្លូវ`, `536` ключей, 100% паритет).
+  * **Справочники и совместимость (`js/shared/categories.js`, `js/shop.js`, `admin/js/admin-catalog.js`, `components.html`, `data/CATEGORIES.md`):** обновлены отображаемые названия при сохранении технического slug `street_exotic` для БД Supabase, правил единиц (`qty-selector.js`) и иконки `assets/categories/street_exotic.png`; в `normalizeCategoryToSlug()` сохранена обратная совместимость со старыми названиями. Версии синхронизированы до `v1.5.98`.
 
 
 

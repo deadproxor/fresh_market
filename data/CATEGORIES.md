@@ -189,7 +189,7 @@
 
 ---
 
-## 🦗 14. Уличная экзотика (Street Exotic) — `street_exotic`
+## 🦗 14. Стритфуд (Streetfood) — `street_exotic`
 * **Лягушка** — *Frog* — **កង្កែប (Kangkaep)**
 * **Улитки** — *Snails* — **ខ្យង (Khyang)**
 * **Балют (утиное яйцо с зародышем)** — *Balut / Fertilized Duck Egg* — **ពងទាកូន (Pong Tea Koun)**

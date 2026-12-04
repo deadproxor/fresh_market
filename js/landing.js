@@ -13,6 +13,11 @@
 })();
 
 document.addEventListener('DOMContentLoaded', function () {
+  // 0. Bind shimmer preloaders for landing photos still downloading
+  if (window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.bindImagePreloaders === 'function') {
+    window.FreshMarketSkeletons.bindImagePreloaders(document);
+  }
+
   // 1. Interactive Receipt Calculator Logic
   var calcStallProduce = document.getElementById('calcStallProduce');
   var calcBuyerFee = document.getElementById('calcBuyerFee');
@@ -114,11 +119,22 @@ document.addEventListener('DOMContentLoaded', function () {
     liveMap.setView(initialCam.center, initialCam.zoom);
 
     // OpenStreetMap Tile Layer (Muted Pastel Theme via CSS)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    var mapUnderlayEl = document.getElementById('unifiedMapUnderlay');
+    var osmTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       subdomains: ['a', 'b', 'c'],
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
-    }).addTo(liveMap);
+    });
+    if (mapUnderlayEl) {
+      mapUnderlayEl.classList.add('is-media-loading');
+      var finishMapPreloader = function () {
+        mapUnderlayEl.classList.remove('is-media-loading');
+        mapUnderlayEl.classList.add('is-media-ready');
+      };
+      osmTiles.once('load', finishMapPreloader);
+      setTimeout(finishMapPreloader, 4000);
+    }
+    osmTiles.addTo(liveMap);
 
     // Concentric delivery zones (1000m, 3000m, 6000m)
     zoneCircles = {

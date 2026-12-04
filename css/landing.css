@@ -1732,3 +1732,17 @@ body:lang(km) {
     height: 38px;
   }
 }
+
+/* Media & Map Skeleton Preloader Layering */
+.bento-media-overlay,
+.showcase-price-tag {
+  z-index: 2;
+}
+
+.unified-map-underlay.is-media-loading::after {
+  z-index: 2;
+}
+
+.unified-map-underlay.is-media-loading .live-leaflet-map {
+  opacity: 0.25;
+}
