@@ -24,8 +24,8 @@
     'geo_gate.unavailable_title': 'Не удалось определить местоположение',
     'geo_gate.unavailable_desc': 'Убедитесь, что службы геолокации (GPS) включены на устройстве, и повторите попытку.',
     'geo_gate.out_of_zone_title': 'Сервис недоступен в вашем регионе',
-    'geo_gate.out_of_zone_desc': 'Вы находитесь за пределами текущей зоны обслуживания. Приложение доступно только пользователям внутри разрешённого радиуса.',
-    'geo_gate.out_of_zone_distance': 'Расстояние до центра зоны: {distance} км (максимум {radius} км)',
+    'geo_gate.out_of_zone_desc': 'Ууупс, похоже, вы слишком далеко. Приносим свои извинения, но пока мы работаем только в славном городе Кампот.',
+    'geo_gate.out_of_zone_distance': 'Расстояние до нас: {distance} км.',
     'geo_gate.privacy_link': 'Как мы обрабатываем геоданные →'
   };
 
@@ -202,9 +202,9 @@
           '<div class="geo-gate-actions" id="geoGateActions" style="display: none;">' +
             '<button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">' + this.t('geo_gate.btn_enable') + '</button>' +
           '</div>' +
-          '<div class="geo-gate-footer">' +
+          '<!--div class="geo-gate-footer">' +
             '<a href="' + privacyHref + '" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">' + this.t('geo_gate.privacy_link') + '</a>' +
-          '</div>' +
+          '</div-->' +
         '</div>'
       );
     }

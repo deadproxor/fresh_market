@@ -595,8 +595,8 @@
     "unavailable_title": "Could not determine location",
     "unavailable_desc": "Make sure Location Services (GPS) are enabled on your device and try again.",
     "out_of_zone_title": "Service unavailable in your area",
-    "out_of_zone_desc": "You are currently outside our active service area. The app is only available within the supported radius.",
-    "out_of_zone_distance": "Distance to service center: {distance} km (maximum {radius} km)",
+    "out_of_zone_desc": "Oooops, looks like you're too far away. Sorry, but for now we only operate in the lovely town of Kampot.",
+    "out_of_zone_distance": "Distance to us: {distance} km.",
     "privacy_link": "How we handle location data →"
   }
 }

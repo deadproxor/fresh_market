@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.98';
+const SHOP_VERSION = '1.5.99';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -1834,9 +1834,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.98', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.98', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.98', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.99', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.99', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.99', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];

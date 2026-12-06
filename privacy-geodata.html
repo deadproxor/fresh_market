@@ -3,21 +3,25 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title data-i18n="privacy_geodata.page_title">Политика конфиденциальности и защита данных — Riper</title>
   <link rel="icon" type="image/png" href="assets/brand/riper_logo_icon_letter.png" />
   <link rel="apple-touch-icon" href="assets/brand/riper_logo_icon_letter.png" />
 
   <!-- Strict Content-Security-Policy (Zero 'unsafe-inline' in script-src) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
 
   <!-- Fonts & Core Design System -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/components.css?v=1.5.98" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.98" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.99" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.99" />
 
   <style>
     .privacy-page-container {
@@ -199,7 +203,8 @@
         <div data-lang-picker></div>
 
         <!-- Back Button -->
-        <a href="index.html" class="btn btn-secondary btn-sm" data-privacy-back data-i18n="privacy_geodata.back_to_home">
+        <a href="index.html" class="btn btn-secondary btn-sm" data-privacy-back
+          data-i18n="privacy_geodata.back_to_home">
           ← Вернуться на главную
         </a>
       </div>
@@ -218,7 +223,8 @@
         Политика конфиденциальности и защита данных
       </h1>
       <p class="privacy-subtitle" data-i18n="privacy_geodata.subtitle">
-        Полная прозрачность: как <span data-brand-name>Riper</span> обрабатывает координаты, использует внешние сервисы и защищает персональную информацию
+        Полная прозрачность: как <span data-brand-name>Riper</span> обрабатывает координаты, использует внешние сервисы
+        и защищает персональную информацию
       </p>
 
       <!-- Section 1: Geodata & Mapping Providers -->
@@ -229,18 +235,23 @@
           </h2>
         </div>
         <p class="privacy-text" data-i18n="privacy_geodata.section_coords_desc">
-          При интерактивном выборе адреса на карте приложение передаёт числовые координаты (широту и долготу точки) и сетевой IP-адрес браузера сторонним картографическим провайдерам:
+          При интерактивном выборе адреса на карте приложение передаёт числовые координаты (широту и долготу точки) и
+          сетевой IP-адрес браузера сторонним картографическим провайдерам:
         </p>
         <ul class="privacy-list">
           <li data-i18n="privacy_geodata.osm_bullet_1">
-            OpenStreetMap и Nominatim: отображение тайлов карты и определение названия улицы/района по выбранной точке на карте.
+            OpenStreetMap и Nominatim: отображение тайлов карты и определение названия улицы/района по выбранной точке
+            на карте.
           </li>
           <li data-i18n="privacy_geodata.osm_bullet_2">
-            Project OSRM: расчёт дорожного расстояния и построение маршрута от рынка до точки доставки для наглядности покупателю.
+            Project OSRM: расчёт дорожного расстояния и построение маршрута от рынка до точки доставки для наглядности
+            покупателю.
           </li>
         </ul>
         <div class="privacy-highlight-box" data-i18n="privacy_geodata.osm_ip_note">
-          Геолокация браузера используется для подтверждения работы в пределах активного радиуса обслуживания и при выборе точки доставки на карте. Сторонние картографические серверы получают IP-адрес и координаты только при открытии карты или поиске адреса; персональные контакты и состав заказа им не передаются.
+          Геолокация браузера используется для подтверждения работы в пределах активного радиуса обслуживания и при
+          выборе точки доставки на карте. Сторонние картографические серверы получают IP-адрес и координаты только при
+          открытии карты или поиске адреса; персональные контакты и состав заказа им не передаются.
         </div>
       </section>
 
@@ -252,20 +263,25 @@
           </h2>
         </div>
         <p class="privacy-text" data-i18n="privacy_geodata.thirdparty_desc">
-          Для обеспечения безопасности, быстрой загрузки и аутентификации сервис взаимодействует со следующими проверенными облачными провайдерами:
+          Для обеспечения безопасности, быстрой загрузки и аутентификации сервис взаимодействует со следующими
+          проверенными облачными провайдерами:
         </p>
         <ul class="privacy-list">
           <li data-i18n="privacy_geodata.thirdparty_bullet_supabase">
-            Supabase Inc.: облачная база данных (PostgreSQL), управление сессиями входа (Supabase Auth) и Realtime-синхронизация корзины и заказов между вашими устройствами.
+            Supabase Inc.: облачная база данных (PostgreSQL), управление сессиями входа (Supabase Auth) и
+            Realtime-синхронизация корзины и заказов между вашими устройствами.
           </li>
           <li data-i18n="privacy_geodata.thirdparty_bullet_oauth">
-            Google и Facebook OAuth: при авторизации через сторонние аккаунты мы получаем только базовые данные профиля (email, имя и публичный аватар).
+            Google и Facebook OAuth: при авторизации через сторонние аккаунты мы получаем только базовые данные профиля
+            (email, имя и публичный аватар).
           </li>
           <li data-i18n="privacy_geodata.thirdparty_bullet_cloudinary">
-            Cloudinary Inc.: глобальный CDN для оптимизации и быстрой доставки фотографий каталога продуктов (обрабатывает IP-адрес устройства при запросе изображений).
+            Cloudinary Inc.: глобальный CDN для оптимизации и быстрой доставки фотографий каталога продуктов
+            (обрабатывает IP-адрес устройства при запросе изображений).
           </li>
           <li data-i18n="privacy_geodata.thirdparty_bullet_fonts">
-            Google Fonts: загрузка оптимизированных шрифтов интерфейса (Plus Jakarta Sans, Inter). Серверы Google обрабатывают стандартные сетевые заголовки HTTP.
+            Google Fonts: загрузка оптимизированных шрифтов интерфейса (Plus Jakarta Sans, Inter). Серверы Google
+            обрабатывают стандартные сетевые заголовки HTTP.
           </li>
         </ul>
       </section>
@@ -278,23 +294,29 @@
           </h2>
         </div>
         <p class="privacy-text" data-i18n="privacy_geodata.storage_desc">
-          <span data-brand-name>Riper</span> не использует сторонние отслеживающие рекламные cookie. В локальном хранилище вашего браузера (localStorage) сохраняются данные, необходимые для непрерывной работы PWA и офлайн-доступа:
+          <span data-brand-name>Riper</span> не использует сторонние отслеживающие рекламные cookie. В локальном
+          хранилище вашего браузера (localStorage) сохраняются данные, необходимые для непрерывной работы PWA и
+          офлайн-доступа:
         </p>
         <ul class="privacy-list">
           <li data-i18n="privacy_geodata.storage_bullet_profile">
-            Контакты и профиль: ваше имя, телефон, предпочитаемый мессенджер (Telegram, WhatsApp или звонок) и сохранённый адрес доставки.
+            Контакты и профиль: ваше имя, телефон, предпочитаемый мессенджер (Telegram, WhatsApp или звонок) и
+            сохранённый адрес доставки.
           </li>
           <li data-i18n="privacy_geodata.storage_bullet_auth">
             Сессия входа: токен авторизации Supabase Auth для сохранения активного входа между сеансами.
           </li>
           <li data-i18n="privacy_geodata.storage_bullet_cart">
-            Корзина покупок: состав выбранных товаров, примечания к заменам и временные метки синхронизации корзины между вкладками и устройствами.
+            Корзина покупок: состав выбранных товаров, примечания к заменам и временные метки синхронизации корзины
+            между вкладками и устройствами.
           </li>
           <li data-i18n="privacy_geodata.storage_bullet_orders">
-            История заказов: локальный кэш до 30 последних оформленных заказов (номера, суммы, прикреплённые чеки и статусы доставки).
+            История заказов: локальный кэш до 30 последних оформленных заказов (номера, суммы, прикреплённые чеки и
+            статусы доставки).
           </li>
           <li data-i18n="privacy_geodata.storage_bullet_settings">
-            Настройки интерфейса: выбранный язык, активная вкладка каталога, вид сетки витрины, статус онбординга, политика замен и недавние адреса.
+            Настройки интерфейса: выбранный язык, активная вкладка каталога, вид сетки витрины, статус онбординга,
+            политика замен и недавние адреса.
           </li>
         </ul>
       </section>
@@ -311,10 +333,12 @@
         </p>
         <ul class="privacy-list">
           <li data-i18n="privacy_geodata.private_bullet_1">
-            Ваше имя, телефон, контакт в мессенджере и состав корзины доступны исключительно вам и назначенному закупщику-консьержу для сборки и доставки заказа.
+            Ваше имя, телефон, контакт в мессенджере и состав корзины доступны исключительно вам и назначенному
+            закупщику-консьержу для сборки и доставки заказа.
           </li>
           <li data-i18n="privacy_geodata.private_bullet_2">
-            Мы никогда не продаём, не передаём ваши данные рекламным сетям и не используем контакты для нежелательных рассылок.
+            Мы никогда не продаём, не передаём ваши данные рекламным сетям и не используем контакты для нежелательных
+            рассылок.
           </li>
         </ul>
       </section>
@@ -331,10 +355,13 @@
         </p>
         <ul class="privacy-list">
           <li data-i18n="privacy_geodata.retention_bullet_local">
-            В браузере (localStorage): данные сохраняются до выхода из учётной записи (кнопка «Выйти» очищает сессию, профиль и привязку корзины) или ручной очистки хранилища браузера. Локальная история заказов ограничена 30 последними записями.
+            В браузере (localStorage): данные сохраняются до выхода из учётной записи (кнопка «Выйти» очищает сессию,
+            профиль и привязку корзины) или ручной очистки хранилища браузера. Локальная история заказов ограничена 30
+            последними записями.
           </li>
           <li data-i18n="privacy_geodata.retention_bullet_cloud">
-            В облачной базе данных: профиль сохраняется до запроса на удаление аккаунта; данные заказов сохраняются для подтверждения доставки, отчётности по чекам и бухгалтерской сверки, либо до запроса на удаление.
+            В облачной базе данных: профиль сохраняется до запроса на удаление аккаунта; данные заказов сохраняются для
+            подтверждения доставки, отчётности по чекам и бухгалтерской сверки, либо до запроса на удаление.
           </li>
         </ul>
       </section>
@@ -347,13 +374,16 @@
           </h2>
         </div>
         <p class="privacy-text" data-i18n="privacy_geodata.rights_desc">
-          Вы имеете право в любой момент запросить полный экспорт или безвозвратное удаление вашего профиля, контактных данных и истории заказов из облачной базы данных.
+          Вы имеете право в любой момент запросить полный экспорт или безвозвратное удаление вашего профиля, контактных
+          данных и истории заказов из облачной базы данных.
         </p>
         <p class="privacy-text" data-i18n="privacy_geodata.rights_contact_intro">
-          Для запроса на удаление данных свяжитесь со службой поддержки <span data-brand-name>Riper</span> по удобному каналу:
+          Для запроса на удаление данных свяжитесь со службой поддержки <span data-brand-name>Riper</span> по удобному
+          каналу:
         </p>
         <div class="privacy-contacts-grid">
-          <a href="https://wa.me/855712299861" class="privacy-contact-badge" target="_blank" rel="noopener noreferrer" data-brand-support-wa-href>
+          <a href="https://wa.me/855712299861" class="privacy-contact-badge" target="_blank" rel="noopener noreferrer"
+            data-brand-support-wa-href>
             <span data-i18n="privacy_geodata.rights_contact_wa">WhatsApp:</span>
             <strong data-brand-support-wa-phone>+855 71 229 9861</strong>
           </a>
@@ -375,9 +405,9 @@
     </div>
   </main>
 
-  <script src="js/shared/branding.js?v=1.5.98"></script>
-  <script src="js/privacy-geodata.js?v=1.5.98"></script>
-  <script src="js/shared/i18n.js?v=1.5.98"></script>
+  <script src="js/shared/branding.js?v=1.5.99"></script>
+  <script src="js/privacy-geodata.js?v=1.5.99"></script>
+  <script src="js/shared/i18n.js?v=1.5.99"></script>
 </body>
 
 </html>

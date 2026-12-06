@@ -1756,6 +1756,10 @@ flowchart TD
 * [x] **Переименование категории `Street Exotic` в `Streetfood` (`v1.5.98` Categories, Admin, Shop & Locales):**
   * **Локализации (`locales/{ru,ua,en,fr,km}.json`):** ключ `categories.street_exotic` обновлён во всех 5 языках (`Стритфуд`, `Стрітфуд`, `Streetfood`, `Street-food`, `អាហារតាមផ្លូវ`, `536` ключей, 100% паритет).
   * **Справочники и совместимость (`js/shared/categories.js`, `js/shop.js`, `admin/js/admin-catalog.js`, `components.html`, `data/CATEGORIES.md`):** обновлены отображаемые названия при сохранении технического slug `street_exotic` для БД Supabase, правил единиц (`qty-selector.js`) и иконки `assets/categories/street_exotic.png`; в `normalizeCategoryToSlug()` сохранена обратная совместимость со старыми названиями. Версии синхронизированы до `v1.5.98`.
+* [x] **Синхронизация текстов Geo-Gate и очистка откатившихся файлов (`v1.5.99` Locales, Geo-Gate, Privacy & Shop):**
+  * **Локализации (`locales/{ru,ua,en,fr,km}.json`):** переведены обновлённые тексты `geo_gate.out_of_zone_desc` и `geo_gate.out_of_zone_distance` на все языки, восстановлено актуальное название `categories.street_exotic` (`Streetfood`/`Стритфуд`) и убран ошибочно вернувшийся ключ `privacy_geodata.rights_contact_tg` (`536` ключей, 100% паритет).
+  * **Geo-Gate (`css/components.css`, `js/shared/overlay-templates.js`, `js/shared/geo-gate.js`):** зафиксированы высота `.geo-gate-card` (`380px`) и скрытие `.geo-gate-footer`; в `geo-gate.js` синхронизированы `RU_FALLBACKS` и шаблон фолбэка.
+  * **Страницы (`privacy-geodata.html`, `shop.html`):** удалены дубли тегов `<link>`/`<script>` и вернувшийся Telegram-бейдж в `privacy-geodata.html`; версии ассетов синхронизированы до `v1.5.99`.
 
 
 

@@ -4766,7 +4766,7 @@ body.geo-gate-locked .onboarding-overlay {
 .geo-gate-card {
   width: 100%;
   max-width: 420px;
-  height: 370px;
+  height: 380px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: var(--bg-card, #ffffff);
@@ -4783,7 +4783,7 @@ body.geo-gate-locked .onboarding-overlay {
 
 @media (max-width: 480px) {
   .geo-gate-card {
-    height: 370px;
+    height: 380px;
   }
 }
 
@@ -5062,22 +5062,20 @@ body.geo-gate-locked .onboarding-overlay {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.62) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.62) 50%,
+      rgba(255, 255, 255, 0) 100%);
   animation: skeletonShimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
   z-index: 1;
 }
 
-.is-media-loading > img {
+.is-media-loading>img {
   opacity: 0;
 }
 
-.is-media-ready > img {
+.is-media-ready>img {
   opacity: 1;
   transition: opacity 0.28s ease;
 }
@@ -5086,12 +5084,14 @@ body.geo-gate-locked .onboarding-overlay {
   0% {
     transform: translateX(-100%);
   }
+
   100% {
     transform: translateX(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .skeleton-shimmer::after,
   .is-media-loading::after {
     animation: none;
@@ -5143,13 +5143,33 @@ body.geo-gate-locked .onboarding-overlay {
   flex-shrink: 0;
 }
 
-.skeleton-w-95 { width: 95%; }
-.skeleton-w-90 { width: 90%; }
-.skeleton-w-80 { width: 80%; }
-.skeleton-w-70 { width: 70%; }
-.skeleton-w-60 { width: 60%; }
-.skeleton-w-45 { width: 45%; }
-.skeleton-w-30 { width: 30%; }
+.skeleton-w-95 {
+  width: 95%;
+}
+
+.skeleton-w-90 {
+  width: 90%;
+}
+
+.skeleton-w-80 {
+  width: 80%;
+}
+
+.skeleton-w-70 {
+  width: 70%;
+}
+
+.skeleton-w-60 {
+  width: 60%;
+}
+
+.skeleton-w-45 {
+  width: 45%;
+}
+
+.skeleton-w-30 {
+  width: 30%;
+}
 
 /* Pattern 1: Horizontal Avatar + Text Lines Card */
 .skeleton-row-card {

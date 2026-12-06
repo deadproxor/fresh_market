@@ -94,9 +94,9 @@
           <button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">${t('geo_gate.btn_enable')}</button>
         </div>
 
-        <div class="geo-gate-footer">
+        <!--div class="geo-gate-footer">
           <a href="${privacyHref}" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">${t('geo_gate.privacy_link')}</a>
-        </div>
+        </div-->
       </div>
     `;
   }

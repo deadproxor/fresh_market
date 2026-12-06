@@ -595,8 +595,8 @@
     "unavailable_title": "Impossible de déterminer votre position",
     "unavailable_desc": "Assurez-vous que les services de localisation (GPS) sont activés sur votre appareil et réessayez.",
     "out_of_zone_title": "Service indisponible dans votre zone",
-    "out_of_zone_desc": "Vous vous trouvez en dehors de la zone de service actuelle. L’application est réservée au rayon autorisé.",
-    "out_of_zone_distance": "Distance du centre de zone : {distance} km (maximum {radius} km)",
+    "out_of_zone_desc": "Ouuups, on dirait que vous êtes trop loin. Toutes nos excuses, mais pour l'instant nous opérons uniquement dans la belle ville de Kampot.",
+    "out_of_zone_distance": "Distance jusqu'à nous : {distance} km.",
     "privacy_link": "Comment nous traitons les données de localisation →"
   }
 }
