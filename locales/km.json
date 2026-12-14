@@ -38,7 +38,8 @@
     "search_placeholder": "ស្វែងរកបន្លែ ផ្លែឈើ...",
     "btn_to_shop": "ទៅផ្សារ",
     "btn_profile": "គណនី",
-    "btn_cart": "កន្ត្រក"
+    "btn_cart": "កន្ត្រក",
+    "lang_picker_title": "ជ្រើសរើសភាសា"
   },
   "categories": {
     "tab_title": "ប្រភេទទំនិញ",
@@ -267,7 +268,8 @@
     "cancelling_toast": "កំពុងបោះបង់ការបញ្ជាទិញ...",
     "cancelled_success_toast": "ការបញ្ជាទិញ {orderNumber} ត្រូវបានបោះបង់ដោយជោគជ័យ",
     "cancel_error_toast": "មិនអាចបោះបង់ការបញ្ជាទិញបានទេ",
-    "btn_contact_support": "ជំនួយ WhatsApp"
+    "btn_contact_support": "ជំនួយ WhatsApp",
+    "pending_sync_title": "កំពុងរង់ចាំការធ្វើសមកាលកម្ម"
   },
   "profile": {
     "title": "គណនី និងការកំណត់",
@@ -346,7 +348,11 @@
     "error_short_password": "ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ",
     "error_invalid_phone": "សូមបញ្ចូលអ៊ីមែល ឬលេខទូរស័ព្ទឱ្យបានត្រឹមត្រូវ",
     "disclaimer": "យើងប្រើប្រាស់លេខទំនាក់ទំនងសម្រាប់តែការដឹកជញ្ជូនប៉ុណ្ណោះ។",
-    "error_phone_confirm_disabled": "ការចូលដោយលេខទូរស័ព្ទមិនអាចប្រើបានបណ្តោះអាសន្ន៖ សូមប្រើ Google ឬអ៊ីមែល។"
+    "error_phone_confirm_disabled": "ការចូលដោយលេខទូរស័ព្ទមិនអាចប្រើបានបណ្តោះអាសន្ន៖ សូមប្រើ Google ឬអ៊ីមែល។",
+    "error_generic": "កំហុសក្នុងការផ្ទៀងផ្ទាត់",
+    "error_otp_send": "មិនអាចផ្ញើលេខកូដទៅអ៊ីមែលបានទេ",
+    "error_otp_empty": "សូមបញ្ចូលអ៊ីមែល និងលេខកូដពីសារ",
+    "error_otp_invalid": "លេខកូដមិនត្រឹមត្រូវ ឬផុតកំណត់"
   },
   "toasts": {
     "item_added": "✅ បានដាក់ក្នុងកន្ត្រក",

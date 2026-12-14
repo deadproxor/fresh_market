@@ -38,7 +38,8 @@
     "search_placeholder": "Search produce...",
     "btn_to_shop": "To Market",
     "btn_profile": "Profile",
-    "btn_cart": "Cart"
+    "btn_cart": "Cart",
+    "lang_picker_title": "Select language"
   },
   "categories": {
     "tab_title": "Categories",
@@ -267,7 +268,8 @@
     "cancelling_toast": "Cancelling order...",
     "cancelled_success_toast": "Order {orderNumber} successfully cancelled",
     "cancel_error_toast": "Could not cancel order",
-    "btn_contact_support": "WhatsApp Support"
+    "btn_contact_support": "WhatsApp Support",
+    "pending_sync_title": "Waiting to sync with database"
   },
   "profile": {
     "title": "Profile & Settings",
@@ -346,7 +348,11 @@
     "error_short_password": "Password must be at least 6 characters",
     "error_invalid_phone": "Please enter a valid email or phone number",
     "disclaimer": "We only use your contact info to update you on your order status.",
-    "error_phone_confirm_disabled": "Phone sign-in is temporarily unavailable: please use Google or Email."
+    "error_phone_confirm_disabled": "Phone sign-in is temporarily unavailable: please use Google or Email.",
+    "error_generic": "Authentication error",
+    "error_otp_send": "Failed to send code to Email",
+    "error_otp_empty": "Enter Email and the code from the message",
+    "error_otp_invalid": "Invalid or expired code"
   },
   "toasts": {
     "item_added": "✅ Added to order",

@@ -325,10 +325,14 @@
       if (!container) return;
 
       const current = SUPPORTED_LANGS[this.currentLang] || SUPPORTED_LANGS[DEFAULT_LANG];
+      const rawPickerTitle = this.isReady ? this.t('header.lang_picker_title') : '';
+      const pickerTitle = (rawPickerTitle && rawPickerTitle !== 'header.lang_picker_title')
+        ? rawPickerTitle
+        : 'Выбор языка / Language';
 
       container.classList.add('lang-dropdown-container');
       container.innerHTML = `
-        <button type="button" class="lang-dropdown-trigger icon-btn" aria-haspopup="true" aria-expanded="false" title="Выбор языка / Language">
+        <button type="button" class="lang-dropdown-trigger icon-btn" aria-haspopup="true" aria-expanded="false" title="${pickerTitle}" aria-label="${pickerTitle}">
           <span class="lang-flag">${current.flag}</span>
         </button>
         <div class="lang-dropdown-menu" role="menu">
@@ -408,7 +412,16 @@
      */
     updateAllLanguageDropdowns() {
       const current = SUPPORTED_LANGS[this.currentLang] || SUPPORTED_LANGS[DEFAULT_LANG];
+      const rawPickerTitle = this.isReady ? this.t('header.lang_picker_title') : '';
+      const pickerTitle = (rawPickerTitle && rawPickerTitle !== 'header.lang_picker_title')
+        ? rawPickerTitle
+        : 'Выбор языка / Language';
       document.querySelectorAll('.lang-dropdown-container').forEach(container => {
+        const trigger = container.querySelector('.lang-dropdown-trigger');
+        if (trigger) {
+          trigger.setAttribute('title', pickerTitle);
+          trigger.setAttribute('aria-label', pickerTitle);
+        }
         const flagEl = container.querySelector('.lang-flag');
         if (flagEl) flagEl.textContent = current.flag;
 

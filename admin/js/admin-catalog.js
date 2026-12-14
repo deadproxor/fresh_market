@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.99';
+const APP_VERSION = '1.5.102';
 window.APP_VERSION = APP_VERSION;
 
 const ALLOWED_GEMINI_MODELS = [

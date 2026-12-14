@@ -38,7 +38,8 @@
     "search_placeholder": "Пошук продуктів...",
     "btn_to_shop": "На ринок",
     "btn_profile": "Профіль",
-    "btn_cart": "Кошик"
+    "btn_cart": "Кошик",
+    "lang_picker_title": "Вибір мови"
   },
   "categories": {
     "tab_title": "Категорії",
@@ -267,7 +268,8 @@
     "cancelling_toast": "Скасовуємо замовлення...",
     "cancelled_success_toast": "Замовлення {orderNumber} успішно скасовано",
     "cancel_error_toast": "Не вдалося скасувати замовлення",
-    "btn_contact_support": "Підтримка WhatsApp"
+    "btn_contact_support": "Підтримка WhatsApp",
+    "pending_sync_title": "Очікує зв'язку з базою"
   },
   "profile": {
     "title": "Профіль і Налаштування",
@@ -346,7 +348,11 @@
     "error_short_password": "Пароль має містити мінімум 6 символів",
     "error_invalid_phone": "Введіть коректний Email або номер телефону",
     "disclaimer": "Ми використовуємо контакти лише для сповіщень про статус вашого замовлення.",
-    "error_phone_confirm_disabled": "Вхід за номером телефону тимчасово недоступний: скористайтеся Google або Email."
+    "error_phone_confirm_disabled": "Вхід за номером телефону тимчасово недоступний: скористайтеся Google або Email.",
+    "error_generic": "Помилка авторизації",
+    "error_otp_send": "Не вдалося надіслати код на Email",
+    "error_otp_empty": "Введіть Email і код із листа",
+    "error_otp_invalid": "Неправильний або прострочений код"
   },
   "toasts": {
     "item_added": "✅ Додано до замовлення",

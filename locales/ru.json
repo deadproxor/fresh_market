@@ -38,7 +38,8 @@
     "search_placeholder": "Поиск продуктов...",
     "btn_to_shop": "На рынок",
     "btn_profile": "Профиль",
-    "btn_cart": "Корзина"
+    "btn_cart": "Корзина",
+    "lang_picker_title": "Выбор языка"
   },
   "categories": {
     "tab_title": "Категории",
@@ -267,7 +268,8 @@
     "cancelling_toast": "Отменяем заказ...",
     "cancelled_success_toast": "Заказ {orderNumber} успешно отменен",
     "cancel_error_toast": "Не удалось отменить заказ",
-    "btn_contact_support": "Поддержка WhatsApp"
+    "btn_contact_support": "Поддержка WhatsApp",
+    "pending_sync_title": "Ожидает связи с базой"
   },
   "profile": {
     "title": "Профиль и Настройки",
@@ -346,7 +348,11 @@
     "error_short_password": "Пароль должен содержать минимум 6 символов",
     "error_invalid_phone": "Введите корректный Email или номер телефона",
     "disclaimer": "Мы используем контакты только для уведомлений о статусе вашего заказа.",
-    "error_phone_confirm_disabled": "Вход по номеру телефона временно недоступен: используйте Google или Email."
+    "error_phone_confirm_disabled": "Вход по номеру телефона временно недоступен: используйте Google или Email.",
+    "error_generic": "Ошибка авторизации",
+    "error_otp_send": "Не удалось отправить код на Email",
+    "error_otp_empty": "Введите Email и код из письма",
+    "error_otp_invalid": "Неверный или истекший код"
   },
   "toasts": {
     "item_added": "✅ Добавлено в заказ",

@@ -822,6 +822,8 @@
 }
 
 .customer-auth-label {
+  width: 100%;
+  text-align: left;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary, #515154);

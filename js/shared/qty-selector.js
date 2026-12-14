@@ -459,13 +459,22 @@
           <div class="qty-selector">
             <div class="qty-controls-row">
               <div class="qty-unit-select-wrap">
-                <select class="qty-unit-select" aria-label="${safeEscape(unitLabelHeading)}" ${isSingleUnit ? 'disabled' : ''}>
-                  ${activeUnits.map((uId) => `
-                    <option value="${uId}" ${uId === state.unit ? 'selected' : ''}>
-                      ${safeEscape(getUnitLabel(uId))}
-                    </option>
-                  `).join('')}
-                </select>
+                <button type="button" class="qty-unit-select" aria-haspopup="listbox" aria-expanded="false" aria-label="${safeEscape(unitLabelHeading)}" ${isSingleUnit ? 'disabled' : ''}>
+                  <span class="qty-unit-select-label">${safeEscape(unitLabel)}</span>
+                </button>
+                ${isSingleUnit ? '' : `
+                  <div class="qty-unit-menu" role="listbox" aria-label="${safeEscape(unitLabelHeading)}">
+                    ${activeUnits.map((uId) => {
+                      const isSelected = uId === state.unit;
+                      return `
+                        <button type="button" class="qty-unit-option ${isSelected ? 'active' : ''}" data-unit="${safeEscape(uId)}" role="option" aria-selected="${isSelected ? 'true' : 'false'}">
+                          <span>${safeEscape(getUnitLabel(uId))}</span>
+                          ${isSelected ? '<span aria-hidden="true">✓</span>' : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
               </div>
 
               <div class="qty-stepper-row">
@@ -490,27 +499,126 @@
           </div>
         `;
 
-        // Unit dropdown change
-        const unitSelect = containerEl.querySelector('.qty-unit-select');
-        if (unitSelect) {
-          unitSelect.addEventListener('change', () => {
-            const nextUnit = unitSelect.value;
-            if (!nextUnit || nextUnit === state.unit) return;
-            const prevMeta = getUnitMeta(state.unit);
-            const nextMeta = getUnitMeta(nextUnit);
+        // Custom unit dropdown interactions
+        const unitWrap = containerEl.querySelector('.qty-unit-select-wrap');
+        const unitTrigger = containerEl.querySelector('.qty-unit-select');
+        const unitMenu = containerEl.querySelector('.qty-unit-menu');
 
-            // Smart conversion within same dimension family (kg <-> g, l <-> ml)
-            if (prevMeta.family === nextMeta.family && prevMeta.toBase !== nextMeta.toBase) {
-              const converted = (state.qty * prevMeta.toBase) / nextMeta.toBase;
-              const clamped = Math.min(nextMeta.max, Math.max(nextMeta.min, converted));
-              state.qty = roundQty(clamped, nextMeta.decimals);
-            } else {
-              state.qty = nextMeta.defaultQty;
-            }
-            state.unit = nextUnit;
-            render();
-            emitChange();
+        const closeAllUnitMenus = (exceptMenu = null) => {
+          document.querySelectorAll('.qty-unit-menu.show').forEach((openMenu) => {
+            if (exceptMenu && openMenu === exceptMenu) return;
+            openMenu.classList.remove('show');
+            const wrap = openMenu.closest('.qty-unit-select-wrap');
+            wrap?.classList.remove('open-up');
+            const tr = wrap?.querySelector('.qty-unit-select');
+            if (tr) tr.setAttribute('aria-expanded', 'false');
           });
+        };
+
+        const closeUnitMenu = () => {
+          if (!unitMenu || !unitTrigger) return;
+          unitMenu.classList.remove('show');
+          unitTrigger.setAttribute('aria-expanded', 'false');
+          unitWrap?.classList.remove('open-up');
+        };
+
+        const openUnitMenu = () => {
+          if (!unitMenu || !unitTrigger || unitTrigger.disabled) return;
+          closeAllUnitMenus(unitMenu);
+
+          // Measure available room inside scroll container / viewport to avoid clipping
+          const triggerRect = unitTrigger.getBoundingClientRect();
+          const scrollParent = unitTrigger.closest('.sheet-body-scroll, .modal-card');
+          const boundaryRect = scrollParent
+            ? scrollParent.getBoundingClientRect()
+            : { top: 0, bottom: window.innerHeight };
+          const estimatedMenuHeight = (activeUnits.length * 36) + 16;
+          const spaceBelow = boundaryRect.bottom - triggerRect.bottom;
+          const spaceAbove = triggerRect.top - boundaryRect.top;
+          unitWrap?.classList.toggle('open-up', spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow);
+
+          unitMenu.classList.add('show');
+          unitTrigger.setAttribute('aria-expanded', 'true');
+        };
+
+        if (unitTrigger && unitMenu) {
+          unitTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (unitMenu.classList.contains('show')) {
+              closeUnitMenu();
+            } else {
+              openUnitMenu();
+            }
+          });
+
+          unitTrigger.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+              if (!unitMenu.classList.contains('show')) {
+                e.preventDefault();
+                openUnitMenu();
+                const activeOpt = unitMenu.querySelector('.qty-unit-option.active') || unitMenu.querySelector('.qty-unit-option');
+                activeOpt?.focus();
+              }
+            } else if (e.key === 'Escape' && unitMenu.classList.contains('show')) {
+              e.stopPropagation();
+              closeUnitMenu();
+            }
+          });
+
+          unitMenu.querySelectorAll('.qty-unit-option').forEach((optBtn) => {
+            optBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const nextUnit = optBtn.getAttribute('data-unit');
+              closeUnitMenu();
+              if (!nextUnit || nextUnit === state.unit) return;
+
+              const prevMeta = getUnitMeta(state.unit);
+              const nextMeta = getUnitMeta(nextUnit);
+
+              // Smart conversion within same dimension family (kg <-> g, l <-> ml)
+              if (prevMeta.family === nextMeta.family && prevMeta.toBase !== nextMeta.toBase) {
+                const converted = (state.qty * prevMeta.toBase) / nextMeta.toBase;
+                const clamped = Math.min(nextMeta.max, Math.max(nextMeta.min, converted));
+                state.qty = roundQty(clamped, nextMeta.decimals);
+              } else {
+                state.qty = nextMeta.defaultQty;
+              }
+              state.unit = nextUnit;
+              render();
+              emitChange();
+            });
+
+            optBtn.addEventListener('keydown', (e) => {
+              const optsList = Array.from(unitMenu.querySelectorAll('.qty-unit-option'));
+              const curIdx = optsList.indexOf(optBtn);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                optsList[(curIdx + 1) % optsList.length]?.focus();
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                optsList[(curIdx - 1 + optsList.length) % optsList.length]?.focus();
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closeUnitMenu();
+                unitTrigger.focus();
+              }
+            });
+          });
+
+          if (!global._qtyUnitDropdownGlobalBound) {
+            document.addEventListener('click', (e) => {
+              if (!e.target.closest('.qty-unit-select-wrap')) {
+                closeAllUnitMenus();
+              }
+            });
+            document.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape') {
+                closeAllUnitMenus();
+              }
+            });
+            global._qtyUnitDropdownGlobalBound = true;
+          }
         }
 
         // Stepper buttons

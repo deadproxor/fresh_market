@@ -38,7 +38,8 @@
     "search_placeholder": "Rechercher des produits frais...",
     "btn_to_shop": "Au marché",
     "btn_profile": "Profil",
-    "btn_cart": "Panier"
+    "btn_cart": "Panier",
+    "lang_picker_title": "Choisir la langue"
   },
   "categories": {
     "tab_title": "Rayons",
@@ -267,7 +268,8 @@
     "cancelling_toast": "Annulation de la commande...",
     "cancelled_success_toast": "La commande {orderNumber} a été annulée avec succès",
     "cancel_error_toast": "Impossible d'annuler la commande",
-    "btn_contact_support": "Support WhatsApp"
+    "btn_contact_support": "Support WhatsApp",
+    "pending_sync_title": "En attente de synchronisation"
   },
   "profile": {
     "title": "Profil & Paramètres",
@@ -346,7 +348,11 @@
     "error_short_password": "Le mot de passe doit contenir au moins 6 caractères",
     "error_invalid_phone": "Veuillez saisir un e-mail ou numéro valide",
     "disclaimer": "Vos coordonnées ne sont utilisées que pour vous informer de l'état de votre commande.",
-    "error_phone_confirm_disabled": "La connexion par téléphone est temporairement indisponible : utilisez Google ou Email."
+    "error_phone_confirm_disabled": "La connexion par téléphone est temporairement indisponible : utilisez Google ou Email.",
+    "error_generic": "Erreur d'authentification",
+    "error_otp_send": "Impossible d'envoyer le code par e-mail",
+    "error_otp_empty": "Saisissez l'e-mail et le code reçu",
+    "error_otp_invalid": "Code invalide ou expiré"
   },
   "toasts": {
     "item_added": "✅ Ajouté à la commande",

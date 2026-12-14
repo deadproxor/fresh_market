@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.99';
+const SHOP_VERSION = '1.5.102';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -1389,9 +1389,6 @@ class ShopApp {
       } else if (this.currentView === 'profile') {
         this.renderProfileView();
       }
-      if (this.shopProductsCount && window.i18n) {
-        this.shopProductsCount.textContent = `${this.products.length} ${window.i18n.t('cart.items_count')}`;
-      }
       if (this.currentDeliveryDistance !== undefined && typeof getDeliveryZoneByDistance === 'function') {
         const currentZoneInfo = getDeliveryZoneByDistance(this.currentDeliveryDistance);
         this.updateDeliveryMapBadge(currentZoneInfo, this.currentDeliveryDistance);
@@ -1834,9 +1831,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.99', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.99', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.99', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.102', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.102', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.102', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -3212,8 +3209,13 @@ class ShopApp {
         const contactHint = window.i18n ? window.i18n.t('cart.specify_contact') : '⚠️ Укажите контакт (Telegram / WhatsApp)';
         phoneBadge.innerHTML = `<span style="color: var(--accent-amber, #f59e0b);">${contactHint}</span>`;
       } else {
-        const messengerIcon = messenger === 'whatsapp' ? '💬 WhatsApp:' : messenger === 'phone' ? '📞 Телефон:' : '✈️ Telegram:';
-        phoneBadge.textContent = `${messengerIcon} ${phone}`;
+        const phoneMessengerLabel = this.t('profile.messenger_phone', 'Телефон');
+        const messengerPrefix = messenger === 'whatsapp'
+          ? '💬 WhatsApp:'
+          : messenger === 'phone'
+            ? `📞 ${phoneMessengerLabel}:`
+            : '✈️ Telegram:';
+        phoneBadge.textContent = `${messengerPrefix} ${phone}`;
       }
     }
 
@@ -4641,9 +4643,19 @@ class ShopApp {
     const feeDeliveryLabel = window.i18n ? window.i18n.t('orders.fee_delivery_label') : 'Услуга + Доставка:';
     const totalLabel = window.i18n ? window.i18n.t('orders.total_label') : 'Итого:';
     const replacementLabel = window.i18n ? window.i18n.t('orders.replacement_label') : 'При отсутствии товара:';
+    const pendingSyncTitle = this.t('orders.pending_sync_title', 'Ожидает связи с базой');
+    const toggleCardTitle = this.t('shop.card_toggle_title', 'Свернуть / Развернуть');
     const support = this.getSupportContacts();
     const currentLocale = window.i18n?.currentLang || 'ru';
-    const localeCode = currentLocale === 'ua' ? 'uk-UA' : currentLocale === 'km' ? 'km-KH' : currentLocale === 'en' ? 'en-US' : 'ru-RU';
+    const localeCode = currentLocale === 'ua'
+      ? 'uk-UA'
+      : currentLocale === 'km'
+        ? 'km-KH'
+        : currentLocale === 'fr'
+          ? 'fr-FR'
+          : currentLocale === 'en'
+            ? 'en-US'
+            : 'ru-RU';
 
     this.ordersModalBody.innerHTML = filteredOrders.map((order) => {
       const st = statusMap[order.status] || { label: order.status, class: '' };
@@ -4672,8 +4684,8 @@ class ShopApp {
             </div>
             <div class="settings-section-header-right">
               <span class="order-status-pill ${st.class}">${st.label}</span>
-              ${order.sync_status === 'pending_sync' ? '<span class="badge badge-amber" title="Ожидает связи с базой">⏳</span>' : ''}
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              ${order.sync_status === 'pending_sync' ? `<span class="badge badge-amber" title="${this.escapeHtml(pendingSyncTitle)}">⏳</span>` : ''}
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5002,6 +5014,7 @@ class ShopApp {
     const saveContactsText = t('profile.save_contacts_btn', 'Сохранить контакты');
     const installAppText = t('profile.install_app_btn', 'Установить приложение');
     const howItWorksText = t('profile.how_it_works_btn', `Как работает ${brandName}`);
+    const toggleCardTitle = t('shop.card_toggle_title', 'Свернуть / Развернуть');
     const logoutBtnText = t('profile.logout_btn', 'Выйти из аккаунта');
     const layoutTitle = t('profile.layout_title', 'Вид витрины товаров:');
     const layout3ColsText = t('profile.layout_3_cols', '3 колонки');
@@ -5101,7 +5114,7 @@ class ShopApp {
             <div class="settings-section-header-right">
               ${providerBadgeHtml}
               <span class="badge ${isAuthenticated ? 'badge-success' : 'badge-gray'}">${isAuthenticated ? statusOnline : statusGuest}</span>
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5198,8 +5211,8 @@ class ShopApp {
               <span>${contactsTitle}</span>
             </div>
             <div class="settings-section-header-right">
-              <span class="badge badge-success" id="profileContactsBadge">${currentMessenger === 'telegram' ? 'Telegram' : currentMessenger === 'whatsapp' ? 'WhatsApp' : 'Телефон'}</span>
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              <span class="badge badge-success" id="profileContactsBadge">${currentMessenger === 'telegram' ? tgPill : currentMessenger === 'whatsapp' ? waPill : phonePill}</span>
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5259,7 +5272,7 @@ class ShopApp {
               </div>
               <div class="delivery-map-privacy-note" id="btnProfileGeodataPrivacyWrap" role="button" tabindex="0">
                 <span>${geodataPrivacyHintText}</span>
-                <button type="button" class="btn-help-badge" id="btnProfileGeodataPrivacy" aria-label="Подробнее о геоданных" title="${geodataBtnTitle}">?</button>
+                <button type="button" class="btn-help-badge" id="btnProfileGeodataPrivacy" aria-label="${this.escapeHtml(geodataBtnTitle)}" title="${this.escapeHtml(geodataBtnTitle)}">?</button>
               </div>
             </div>
             
@@ -5278,7 +5291,7 @@ class ShopApp {
             </div>
             <div class="settings-section-header-right">
               <span class="badge badge-primary">${activeLangBadge}</span>
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5314,7 +5327,7 @@ class ShopApp {
             </div>
             <div class="settings-section-header-right">
               <span class="badge badge-success">PWA</span>
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5324,7 +5337,7 @@ class ShopApp {
           <div class="settings-section-body">
             <!-- Showcase Layout Selector -->
             <div class="form-group" style="margin-bottom: 12px;">
-              <label class="form-label">${layoutTitle}</label>
+              <label class="field-label">${layoutTitle}</label>
               <div class="messenger-selector" id="profileLayoutSelector">
                 <button type="button" class="messenger-pill ${this.shopLayout === 'grid-3' ? 'active' : ''}" data-layout="grid-3">
                   ${layout3ColsText}
@@ -5354,7 +5367,7 @@ class ShopApp {
               <span>${aboutTitle}</span>
             </div>
             <div class="settings-section-header-right">
-              <button type="button" class="btn-card-toggle" title="Свернуть / Развернуть" aria-label="Свернуть / Развернуть">
+              <button type="button" class="btn-card-toggle" title="${this.escapeHtml(toggleCardTitle)}" aria-label="${this.escapeHtml(toggleCardTitle)}">
                 <svg class="toggle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
@@ -5427,7 +5440,7 @@ class ShopApp {
         }
         const badge = document.getElementById('profileContactsBadge');
         if (badge) {
-          badge.textContent = currentMessenger === 'telegram' ? 'Telegram' : currentMessenger === 'whatsapp' ? 'WhatsApp' : 'Телефон';
+          badge.textContent = currentMessenger === 'telegram' ? tgPill : currentMessenger === 'whatsapp' ? waPill : phonePill;
         }
       });
     });
@@ -5806,7 +5819,7 @@ class ShopApp {
         }
       } catch (err) {
         console.warn(this.logPrefix, 'Customer credential auth error:', err);
-        setAuthError(err?.message || 'Ошибка авторизации');
+        setAuthError(err?.message || this.t('auth.error_generic', 'Ошибка авторизации'));
       } finally {
         if (authSubmitBtn) {
           authSubmitBtn.disabled = false;
@@ -5839,7 +5852,7 @@ class ShopApp {
         this.showToast(sentMsg, 'info', 4000);
         document.getElementById('authOtpCodeInput')?.focus();
       } catch (err) {
-        setAuthError(err?.message || 'Не удалось отправить код на Email');
+        setAuthError(err?.message || this.t('auth.error_otp_send', 'Не удалось отправить код на Email'));
       }
     });
 
@@ -5850,7 +5863,7 @@ class ShopApp {
       const parsed = this.parseCustomerAuthIdentifier(rawIdentifier);
       const token = (document.getElementById('authOtpCodeInput')?.value || '').trim();
       if (!parsed.isValid || parsed.type !== 'email' || !token) {
-        setAuthError(t('auth.error_empty_fields', 'Введите Email и код из письма'));
+        setAuthError(t('auth.error_otp_empty', 'Введите Email и код из письма'));
         return;
       }
 
@@ -5874,7 +5887,7 @@ class ShopApp {
           this.showToast(this.t('toasts.auth_success', '👋 Добро пожаловать!'));
         }
       } catch (err) {
-        setAuthError(err?.message || 'Неверный или истекший код');
+        setAuthError(err?.message || this.t('auth.error_otp_invalid', 'Неверный или истекший код'));
       }
     });
 

@@ -11,8 +11,9 @@
       ru: 'Целый',
       en: 'Whole',
       ua: 'Цілий',
+      fr: 'Entier',
       km: 'ទាំងមូល',
-      aliases: ['целый', 'цілий', 'whole', 'ទាំងមូល']
+      aliases: ['целый', 'цілий', 'whole', 'entier', 'ទាំងមូល']
     },
     {
       id: 'root',
@@ -20,8 +21,9 @@
       ru: 'Корень',
       en: 'Root',
       ua: 'Корінь',
+      fr: 'Racine',
       km: 'មើម',
-      aliases: ['корень', 'корінь', 'root', 'មើម']
+      aliases: ['корень', 'корінь', 'root', 'racine', 'មើម']
     },
     {
       id: 'bunch',
@@ -29,8 +31,9 @@
       ru: 'Пучок',
       en: 'Bunch',
       ua: 'Пучок',
+      fr: 'Botte',
       km: 'កញ្ចប់',
-      aliases: ['пучок', 'bunch', 'កញ្ចប់', 'букет', 'связка']
+      aliases: ['пучок', 'bunch', 'botte', 'កញ្ចប់', 'букет', 'связка']
     },
     {
       id: 'pods',
@@ -38,8 +41,9 @@
       ru: 'Стручок',
       en: 'Pods',
       ua: 'Стручок',
+      fr: 'Gousses',
       km: 'ផ្លែ',
-      aliases: ['стручок', 'pods', 'ផ្លែ']
+      aliases: ['стручок', 'pods', 'gousses', 'ផ្លែ']
     },
     {
       id: 'sliced',
@@ -47,8 +51,9 @@
       ru: 'Нарезка',
       en: 'Sliced',
       ua: 'Нарізка',
+      fr: 'Tranché',
       km: 'ចំណិត',
-      aliases: ['нарезка', 'нарізка', 'sliced', 'ចំណិត', 'кубиками']
+      aliases: ['нарезка', 'нарізка', 'sliced', 'tranché', 'ចំណិត', 'кубиками']
     },
     {
       id: 'fillet',
@@ -56,8 +61,9 @@
       ru: 'Филе',
       en: 'Fillet',
       ua: 'Філе',
+      fr: 'Filet',
       km: 'សាច់សុទ្ធ',
-      aliases: ['филе', 'філе', 'fillet', 'សាច់សុទ្ធ']
+      aliases: ['филе', 'філе', 'fillet', 'filet', 'សាច់សុទ្ធ']
     },
     {
       id: 'minced',
@@ -65,8 +71,9 @@
       ru: 'Фарш',
       en: 'Minced',
       ua: 'Фарш',
+      fr: 'Haché',
       km: 'សាច់ចិញ្ច្រាំ',
-      aliases: ['фарш', 'minced', 'សាច់ចិញ្ច្រាំ']
+      aliases: ['фарш', 'minced', 'haché', 'សាច់ចិញ្ច្រាំ']
     },
     {
       id: 'peeled',
@@ -74,8 +81,9 @@
       ru: 'Очищенный',
       en: 'Peeled',
       ua: 'Очищений',
+      fr: 'Pelé',
       km: 'បកសម្បក',
-      aliases: ['очищенный', 'очищений', 'peeled', 'បកសម្បក']
+      aliases: ['очищенный', 'очищений', 'peeled', 'pelé', 'បកសម្បក']
     },
     {
       id: 'dried',
@@ -83,8 +91,9 @@
       ru: 'Сушеный',
       en: 'Dried',
       ua: 'Сушений',
+      fr: 'Séché',
       km: 'ក្រៀម',
-      aliases: ['сушеный', 'сушений', 'dried', 'ក្រៀម']
+      aliases: ['сушеный', 'сушений', 'dried', 'séché', 'ក្រៀម']
     },
     {
       id: 'powder',
@@ -92,8 +101,9 @@
       ru: 'Молотый',
       en: 'Powder',
       ua: 'Мелений',
+      fr: 'Poudre',
       km: 'ម្សៅ',
-      aliases: ['молотый', 'мелений', 'powder', 'ម្សៅ']
+      aliases: ['молотый', 'мелений', 'powder', 'poudre', 'ម្សៅ']
     },
     {
       id: 'paste',
@@ -101,8 +111,9 @@
       ru: 'Паста',
       en: 'Paste',
       ua: 'Паста',
+      fr: 'Pâte',
       km: 'គ្រឿងបុក',
-      aliases: ['паста', 'paste', 'គ្រឿងបុក']
+      aliases: ['паста', 'paste', 'pâte', 'គ្រឿងបុក']
     },
     {
       id: 'pickled',
@@ -110,8 +121,9 @@
       ru: 'Маринованный',
       en: 'Pickled',
       ua: 'Маринований',
+      fr: 'Mariné',
       km: 'ជ្រក់',
-      aliases: ['маринованный', 'маринований', 'pickled', 'ជ្រក់']
+      aliases: ['маринованный', 'маринований', 'pickled', 'mariné', 'ជ្រក់']
     },
     {
       id: 'frozen',
@@ -119,8 +131,9 @@
       ru: 'Замороженный',
       en: 'Frozen',
       ua: 'Заморожений',
+      fr: 'Surgelé',
       km: 'កក',
-      aliases: ['замороженный', 'заморожений', 'frozen', 'កក']
+      aliases: ['замороженный', 'заморожений', 'frozen', 'surgelé', 'កក']
     },
     {
       id: 'bottle',
@@ -128,8 +141,9 @@
       ru: 'Бутылка',
       en: 'Bottle',
       ua: 'Пляшка',
+      fr: 'Bouteille',
       km: 'ដប',
-      aliases: ['бутылка', 'пляшка', 'bottle', 'ដប', 'соус', 'жидкий', 'liquid']
+      aliases: ['бутылка', 'пляшка', 'bottle', 'bouteille', 'ដប', 'соус', 'жидкий', 'liquid']
     }
   ];
 
@@ -147,7 +161,7 @@
   /**
    * Normalizes any raw form string into structured form info
    * @param {string} form - Raw form string (e.g. "Соус", "Жидкий", "Целый")
-   * @param {string} [lang] - Optional lang override ('ru', 'en', 'ua', 'km')
+   * @param {string} [lang] - Optional lang override ('ru', 'en', 'ua', 'fr', 'km')
    * @returns {{ key: string|null, label: string, formObj: object|null }}
    */
   function normalizeFormInfo(form, lang) {
