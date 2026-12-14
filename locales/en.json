@@ -379,7 +379,8 @@
     "app_installed": "🎉 {brand} app installed successfully!",
     "install_hint": "ℹ️ To install: tap 'Share / Menu' in your browser and select 'Add to Home Screen'",
     "install_started": "✅ App installation started",
-    "settings_saved": "Settings successfully saved"
+    "settings_saved": "Settings successfully saved",
+    "back_exit_confirm": "Press Back again to exit"
   },
   "dialogs": {
     "btn_ok": "Got it",

@@ -379,7 +379,8 @@
     "app_installed": "🎉 Application {brand} installée avec succès !",
     "install_hint": "ℹ️ Pour installer : appuyez sur « Partager / Menu » de votre navigateur et sélectionnez « Ajouter à l'écran d'accueil »",
     "install_started": "✅ Installation de l'application démarrée",
-    "settings_saved": "Paramètres enregistrés avec succès"
+    "settings_saved": "Paramètres enregistrés avec succès",
+    "back_exit_confirm": "Appuyez encore une fois sur Retour pour quitter"
   },
   "dialogs": {
     "btn_ok": "Compris",

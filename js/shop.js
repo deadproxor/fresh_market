@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.102';
+const SHOP_VERSION = '1.5.103';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -88,8 +88,23 @@ class ShopApp {
 
     this._geoGatePendingOnboarding = false;
     this._geoGatePendingView = null;
+    this._geoGatePendingRoute = null;
+    this._pendingDeepLinkProductId = null;
     this._catalogRequested = false;
     this._serviceSettingsPromise = null;
+    this._navHistoryReady = false;
+    this._isRestoringHistory = false;
+    this._useExitGuard = false;
+    this._navCursor = 0;
+    this._navMaxCursor = 0;
+    this._lastBackExitAttemptAt = 0;
+    this._exitGuardRearmTimer = null;
+    this._pendingModalPop = null;
+    this._scrollByRoute = new Map();
+    this._activeAlertDismissHandler = null;
+    this._activeAlertKeydownHandler = null;
+    this._geodataKeydownHandler = null;
+    this._edgeSwipeIndicator = null;
 
     // 0. Synchronous fast recovery of cached customer session and profile
     this.initCachedUser();
@@ -98,10 +113,25 @@ class ShopApp {
     this.initDomElements();
     this.showLoadingState();
     const hasOAuthParams = this.hasOAuthCallbackParams();
+    const initialDeepLink = !hasOAuthParams ? this.parseNavHash(window.location.hash) : null;
+    if (initialDeepLink) {
+      this._geoGatePendingRoute = initialDeepLink;
+      this._pendingDeepLinkProductId = initialDeepLink.productId || null;
+      if (initialDeepLink.view === 'catalog') {
+        if (initialDeepLink.homeTab) this.activeHomeTab = initialDeepLink.homeTab;
+        if (initialDeepLink.category) this.selectedCategory = initialDeepLink.category;
+        this.setHomeTab(this.activeHomeTab, false, { history: 'none', animate: false });
+      } else if (initialDeepLink.view === 'orders' && initialDeepLink.ordersTab) {
+        this.currentOrdersTab = initialDeepLink.ordersTab;
+      }
+    }
     this.initSupabase();
     this.initGeoGate();
     this.initEventListeners();
-    this._geoGatePendingView = hasOAuthParams ? 'profile' : 'catalog';
+    this._geoGatePendingView = hasOAuthParams ? 'profile' : (initialDeepLink?.view || 'catalog');
+    this.initNavigationController({ hasOAuthParams, initialDeepLink });
+    this.initBottomSheetDragDismiss();
+    this.initEdgeSwipeNavigation();
     this.initOnboarding(hasOAuthParams);
     this.updateCartUi();
     this.updateHeaderUi();
@@ -423,11 +453,11 @@ class ShopApp {
         if (this._geoGatePendingView) {
           const targetView = this._geoGatePendingView;
           this._geoGatePendingView = null;
-          this.switchView(targetView);
+          this.switchView(targetView, { history: 'replace', animate: false });
         }
         if (this._geoGatePendingOnboarding) {
           this._geoGatePendingOnboarding = false;
-          this.openOnboarding();
+          this.openOnboarding({ history: 'push' });
         }
       }
     });
@@ -566,8 +596,14 @@ class ShopApp {
       ) {
         url.hash = '';
       }
-      const cleanUrl = url.pathname + (url.search ? url.search : '') + (url.hash ? url.hash : '');
-      window.history.replaceState({}, document.title, cleanUrl);
+      const navState = this._navHistoryReady
+        ? this.buildNavState()
+        : (window.history.state || {});
+      const targetHash = this._navHistoryReady
+        ? this.serializeNavHash(navState)
+        : (url.hash ? url.hash : '');
+      const cleanUrl = url.pathname + (url.search ? url.search : '') + targetHash;
+      window.history.replaceState(navState, document.title, cleanUrl);
     } catch (err) {
       console.warn(this.logPrefix, 'Could not clean OAuth URL params:', err);
     }
@@ -1226,7 +1262,7 @@ class ShopApp {
     this.shopProductsGrid = document.getElementById('shopProductsGrid');
     this.shopProductsCount = document.getElementById('shopProductsCount');
     this.applyShopLayout();
-    this.setHomeTab(this.activeHomeTab, false);
+    this.setHomeTab(this.activeHomeTab, false, { history: 'none', animate: false });
 
     // Cart Badge in Navigation
     this.navCartBadge = document.getElementById('navCartBadge');
@@ -1367,7 +1403,7 @@ class ShopApp {
       });
     }
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && this.productBottomSheet && this.productBottomSheet.style.display === 'flex') {
         this.closeProductSheet();
       }
     });
@@ -1461,7 +1497,7 @@ class ShopApp {
         }
         if (val.length >= 2) {
           this.searchQuery = val.toLowerCase();
-          this.setHomeTab('products');
+          this.setHomeTab('products', true, { history: 'replace', animate: false });
           if (this.selectedCategory !== 'all') {
             this.selectedCategory = 'all';
             this.renderCategories();
@@ -1526,21 +1562,29 @@ class ShopApp {
 
     // Home Screen Segmented Tabs
     if (this.tabBtnCategories) {
-      this.tabBtnCategories.addEventListener('click', () => this.setHomeTab('categories'));
+      this.tabBtnCategories.addEventListener('click', () => {
+        this.setHomeTab('categories', true, { history: 'push', animate: true });
+      });
     }
     if (this.tabBtnProducts) {
-      this.tabBtnProducts.addEventListener('click', () => this.setHomeTab('products'));
+      this.tabBtnProducts.addEventListener('click', () => {
+        this.setHomeTab('products', true, { history: 'push', animate: true });
+      });
     }
 
     // Bottom Navigation (Full View Switching)
     if (this.navCatalog) {
       this.navCatalog.addEventListener('click', () => {
         if (this.currentView === 'catalog') {
-          this.setHomeTab('categories');
+          const needsReset = this.activeHomeTab !== 'categories' || this.selectedCategory !== 'all';
+          this.setHomeTab('categories', true, { history: 'none', animate: needsReset });
           this.selectedCategory = 'all';
           this.renderCategories();
           this.renderProducts();
           window.scrollTo({ top: 0, behavior: 'smooth' });
+          if (needsReset) {
+            this.syncHistoryState('push');
+          }
         } else {
           this.switchView('catalog');
         }
@@ -1548,12 +1592,20 @@ class ShopApp {
     }
     if (this.navCart) {
       this.navCart.addEventListener('click', () => {
-        this.switchView('cart');
+        if (this.currentView === 'cart') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          this.switchView('cart');
+        }
       });
     }
     if (this.navOrders) {
       this.navOrders.addEventListener('click', () => {
-        this.switchView('orders');
+        if (this.currentView === 'orders') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          this.switchView('orders');
+        }
       });
     }
 
@@ -1564,13 +1616,18 @@ class ShopApp {
         if (tab && tab !== this.currentOrdersTab) {
           this.currentOrdersTab = tab;
           this.renderOrdersList();
+          this.syncHistoryState('replace');
         }
       });
     });
 
     if (this.navProfile) {
       this.navProfile.addEventListener('click', () => {
-        this.switchView('profile');
+        if (this.currentView === 'profile') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          this.switchView('profile');
+        }
       });
     }
 
@@ -1599,7 +1656,710 @@ class ShopApp {
     });
   }
 
-  switchView(viewName) {
+  isStandalonePwa() {
+    return (
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  isAndroidDevice() {
+    return /Android/i.test(navigator.userAgent || '');
+  }
+
+  runWithViewTransition(mutationFn, { animate = true } = {}) {
+    if (typeof mutationFn !== 'function') return;
+    const reducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canTransition =
+      animate &&
+      !reducedMotion &&
+      typeof document.startViewTransition === 'function' &&
+      document.visibilityState === 'visible' &&
+      !document.body.classList.contains('modal-open');
+
+    if (!canTransition) {
+      mutationFn();
+      return;
+    }
+
+    const mainEl = document.querySelector('.shop-main-content');
+    try {
+      if (mainEl) mainEl.classList.add('vt-transitioning');
+      const vt = document.startViewTransition(() => {
+        mutationFn();
+      });
+      const cleanup = () => {
+        if (mainEl) mainEl.classList.remove('vt-transitioning');
+      };
+      if (vt && vt.finished) {
+        vt.finished.then(cleanup, cleanup);
+      } else {
+        cleanup();
+      }
+    } catch (_) {
+      if (mainEl) mainEl.classList.remove('vt-transitioning');
+      mutationFn();
+    }
+  }
+
+  parseNavHash(rawHash = '') {
+    const hash = String(rawHash || '').replace(/^#/, '').trim();
+    if (!hash || hash === '_=_' || hash.includes('access_token=') || hash.includes('refresh_token=')) {
+      return null;
+    }
+    if (hash === 'cart') return { view: 'cart', homeTab: 'categories', category: 'all' };
+    if (hash === 'profile') return { view: 'profile', homeTab: 'categories', category: 'all' };
+    if (hash === 'products') return { view: 'catalog', homeTab: 'products', category: 'all' };
+    if (hash === 'categories') return { view: 'catalog', homeTab: 'categories', category: 'all' };
+    if (hash === 'orders' || hash.startsWith('orders/')) {
+      const sub = hash.split('/')[1] || 'current';
+      const ordersTab = ['current', 'upcoming', 'archive'].includes(sub) ? sub : 'current';
+      return { view: 'orders', ordersTab };
+    }
+    if (hash.startsWith('cat=')) {
+      const cat = decodeURIComponent(hash.slice(4) || 'all') || 'all';
+      return { view: 'catalog', homeTab: 'products', category: cat };
+    }
+    if (hash.startsWith('product=')) {
+      const productId = decodeURIComponent(hash.slice(8) || '').trim();
+      if (productId) {
+        return { view: 'catalog', homeTab: 'products', category: 'all', productId };
+      }
+    }
+    return null;
+  }
+
+  serializeNavHash(state = {}) {
+    if (state.modal === 'product' && state.productId) {
+      return `#product=${encodeURIComponent(state.productId)}`;
+    }
+    const view = state.view || 'catalog';
+    if (view === 'cart') return '#cart';
+    if (view === 'profile') return '#profile';
+    if (view === 'orders') {
+      return state.ordersTab && state.ordersTab !== 'current'
+        ? `#orders/${state.ordersTab}`
+        : '#orders';
+    }
+    if ((state.homeTab || 'categories') === 'products') {
+      const cat = state.category || 'all';
+      return cat !== 'all' ? `#cat=${encodeURIComponent(cat)}` : '#products';
+    }
+    return '';
+  }
+
+  getRouteScrollKey(state = {}) {
+    const view = state.view || 'catalog';
+    if (view === 'catalog') {
+      return `catalog:${state.homeTab || 'categories'}:${state.category || 'all'}`;
+    }
+    if (view === 'orders') {
+      return `orders:${state.ordersTab || 'current'}`;
+    }
+    return view;
+  }
+
+  getActiveModalName() {
+    if (this.alertDialog && this.alertDialog.style.display === 'flex') return 'alert';
+    if (this.geodataDialog && this.geodataDialog.style.display === 'flex') return 'geodata';
+    if (this.productBottomSheet && this.productBottomSheet.style.display === 'flex') return 'product';
+    if (this.onboardingOverlay && this.onboardingOverlay.style.display === 'flex') return 'onboarding';
+    return null;
+  }
+
+  buildNavState(overrides = {}) {
+    const base = {
+      fmNav: true,
+      navIdx: this._navCursor,
+      view: this.currentView || 'catalog',
+      homeTab: this.activeHomeTab || 'categories',
+      category: this.selectedCategory || 'all',
+      ordersTab: this.currentOrdersTab || 'current',
+      modal: overrides.modal !== undefined ? overrides.modal : null,
+      productId: overrides.productId !== undefined ? overrides.productId : null
+    };
+    return Object.assign(base, overrides);
+  }
+
+  getNavUrl(state) {
+    const base = window.location.pathname + window.location.search;
+    const hash = this.serializeNavHash(state);
+    return hash ? `${base}${hash}` : base;
+  }
+
+  isTopHistoryModal(modalName) {
+    return Boolean(window.history.state && window.history.state.fmNav && window.history.state.modal === modalName);
+  }
+
+  clearExitGuardRearm() {
+    if (this._exitGuardRearmTimer) {
+      clearTimeout(this._exitGuardRearmTimer);
+      this._exitGuardRearmTimer = null;
+    }
+  }
+
+  ensureExitGuardBasePushed() {
+    if (!this._useExitGuard) return;
+    if (window.history.state && window.history.state.fmExitGuard) {
+      this.clearExitGuardRearm();
+      const rootState = this.buildNavState({
+        view: 'catalog',
+        homeTab: 'categories',
+        category: 'all',
+        modal: null,
+        productId: null
+      });
+      this._navCursor = 0;
+      rootState.navIdx = 0;
+      window.history.pushState(rootState, document.title, this.getNavUrl(rootState));
+      this._navMaxCursor = 0;
+    }
+  }
+
+  syncHistoryState(mode = 'push', overrides = {}) {
+    if (!this._navHistoryReady || this._isRestoringHistory || this.isHandlingOAuthCallback) return;
+
+    const currentTop = window.history.state;
+    const nextState = this.buildNavState(overrides);
+    const nextUrl = this.getNavUrl(nextState);
+
+    if (mode === 'replace') {
+      if (currentTop && currentTop.fmExitGuard) {
+        this.ensureExitGuardBasePushed();
+        return;
+      }
+      nextState.navIdx = this._navCursor;
+      window.history.replaceState(nextState, document.title, nextUrl);
+      return;
+    }
+
+    if (currentTop && currentTop.fmExitGuard) {
+      this.ensureExitGuardBasePushed();
+    }
+
+    // Avoid pushing identical route duplicates
+    if (
+      currentTop &&
+      currentTop.fmNav &&
+      currentTop.view === nextState.view &&
+      currentTop.homeTab === nextState.homeTab &&
+      currentTop.category === nextState.category &&
+      currentTop.ordersTab === nextState.ordersTab &&
+      currentTop.modal === nextState.modal &&
+      currentTop.productId === nextState.productId
+    ) {
+      window.history.replaceState(currentTop, document.title, nextUrl);
+      return;
+    }
+
+    if (currentTop && currentTop.fmNav && !currentTop.modal) {
+      this._scrollByRoute.set(this.getRouteScrollKey(currentTop), window.scrollY || 0);
+    }
+
+    this._navCursor += 1;
+    this._navMaxCursor = this._navCursor;
+    nextState.navIdx = this._navCursor;
+    window.history.pushState(nextState, document.title, nextUrl);
+  }
+
+  pushModalHistory(modalName, extra = {}) {
+    if (!this._navHistoryReady || this._isRestoringHistory) return;
+    if (this.isTopHistoryModal(modalName)) {
+      if (modalName === 'product' && extra.productId) {
+        const updated = this.buildNavState({ modal: 'product', productId: extra.productId });
+        window.history.replaceState(updated, document.title, this.getNavUrl(updated));
+      }
+      return;
+    }
+    this.syncHistoryState('push', { modal: modalName, ...extra });
+  }
+
+  popModalHistory(expectedModal, onAfterPop = null) {
+    if (!this._navHistoryReady || !this.isTopHistoryModal(expectedModal)) {
+      if (typeof onAfterPop === 'function') onAfterPop();
+      return;
+    }
+    if (this._pendingModalPop && this._pendingModalPop.timerId) {
+      clearTimeout(this._pendingModalPop.timerId);
+    }
+    this._pendingModalPop = {
+      expectedModal,
+      callback: typeof onAfterPop === 'function' ? onAfterPop : null,
+      timerId: setTimeout(() => {
+        if (!this._pendingModalPop) return;
+        const cb = this._pendingModalPop.callback;
+        this._pendingModalPop = null;
+        if (typeof cb === 'function') cb();
+      }, 160)
+    };
+    window.history.back();
+  }
+
+  initNavigationController({ hasOAuthParams = false, initialDeepLink = null } = {}) {
+    if (this._navHistoryReady) return;
+    this._navHistoryReady = true;
+    this._useExitGuard = this.isAndroidDevice() || this.isStandalonePwa();
+
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+
+    const existingState = window.history.state;
+    const isNonRootInitial = Boolean(
+      initialDeepLink &&
+        (initialDeepLink.view !== 'catalog' ||
+          initialDeepLink.homeTab === 'products' ||
+          (initialDeepLink.category && initialDeepLink.category !== 'all'))
+    );
+
+    if (!hasOAuthParams && (!existingState || (!existingState.fmNav && !existingState.fmExitGuard))) {
+      const rootState = this.buildNavState({
+        navIdx: 0,
+        view: 'catalog',
+        homeTab: 'categories',
+        category: 'all',
+        ordersTab: 'current',
+        modal: null,
+        productId: null
+      });
+      const baseRootUrl = window.location.pathname + window.location.search;
+
+      if (this._useExitGuard) {
+        window.history.replaceState({ fmExitGuard: true, navIdx: -1 }, document.title, baseRootUrl);
+        this._navCursor = 0;
+        this._navMaxCursor = 0;
+        window.history.pushState(rootState, document.title, this.getNavUrl(rootState));
+
+        if (isNonRootInitial) {
+          this._navCursor = 1;
+          this._navMaxCursor = 1;
+          const initialState = this.buildNavState({ navIdx: 1 });
+          window.history.pushState(initialState, document.title, this.getNavUrl(initialState));
+        }
+      } else {
+        this._navCursor = 0;
+        this._navMaxCursor = 0;
+        const initialState = this.buildNavState({ navIdx: 0 });
+        window.history.replaceState(initialState, document.title, this.getNavUrl(initialState));
+      }
+    } else if (existingState && existingState.fmNav && typeof existingState.navIdx === 'number') {
+      this._navCursor = existingState.navIdx;
+      this._navMaxCursor = Math.max(this._navMaxCursor, existingState.navIdx);
+    }
+
+    window.addEventListener('popstate', (event) => this.handlePopState(event));
+  }
+
+  handlePopState(event) {
+    const state = event ? event.state : null;
+
+    if (this._pendingModalPop) {
+      const pending = this._pendingModalPop;
+      this._pendingModalPop = null;
+      if (pending.timerId) clearTimeout(pending.timerId);
+      if (state && typeof state.navIdx === 'number') {
+        this._navCursor = Math.max(0, state.navIdx);
+      }
+      if (typeof pending.callback === 'function') {
+        pending.callback();
+      }
+      return;
+    }
+
+    if (state && state.fmExitGuard) {
+      const now = Date.now();
+      if (now - this._lastBackExitAttemptAt <= 2000) {
+        this._lastBackExitAttemptAt = 0;
+        this.clearExitGuardRearm();
+        return;
+      }
+      this._lastBackExitAttemptAt = now;
+      this.showToast(
+        this.t('toasts.back_exit_confirm', 'Нажмите «Назад» ещё раз для выхода'),
+        'info',
+        2000
+      );
+      this.clearExitGuardRearm();
+      this._exitGuardRearmTimer = setTimeout(() => {
+        this._exitGuardRearmTimer = null;
+        if (window.history.state && window.history.state.fmExitGuard) {
+          this._lastBackExitAttemptAt = 0;
+          this.ensureExitGuardBasePushed();
+        }
+      }, 2100);
+      return;
+    }
+
+    if (!state || !state.fmNav) {
+      const fallbackRoute = this.parseNavHash(window.location.hash) || {
+        view: 'catalog',
+        homeTab: 'categories',
+        category: 'all',
+        ordersTab: 'current'
+      };
+      this.applyNavigationState(fallbackRoute);
+      return;
+    }
+
+    if (typeof state.navIdx === 'number') {
+      this._navCursor = Math.max(0, state.navIdx);
+    }
+    this.clearExitGuardRearm();
+
+    if (state.modal === 'alert') {
+      const cleaned = { ...state, modal: null, productId: null };
+      window.history.replaceState(cleaned, document.title, this.getNavUrl(cleaned));
+      this.applyNavigationState(cleaned);
+      return;
+    }
+
+    this.applyNavigationState(state);
+  }
+
+  applyNavigationState(targetState = {}) {
+    if (this.isGeoGateBlocked()) return;
+
+    this._isRestoringHistory = true;
+    try {
+      const targetModal = targetState.modal || null;
+      const hadRouteChange =
+        (targetState.view || 'catalog') !== this.currentView ||
+        (targetState.homeTab || 'categories') !== this.activeHomeTab ||
+        (targetState.category || 'all') !== this.selectedCategory ||
+        (targetState.ordersTab || 'current') !== this.currentOrdersTab;
+
+      // 1. Close overlays that are no longer part of targetState
+      if (targetModal !== 'alert' && this.alertDialog && this.alertDialog.style.display === 'flex') {
+        if (typeof this._activeAlertDismissHandler === 'function') {
+          const fn = this._activeAlertDismissHandler;
+          this._activeAlertDismissHandler = null;
+          this.closeAlertDialog({ fromPopState: true });
+          fn();
+        } else {
+          this.closeAlertDialog({ fromPopState: true });
+        }
+      }
+      if (targetModal !== 'geodata' && this.geodataDialog && this.geodataDialog.style.display === 'flex') {
+        this.closeGeodataPrivacyDialog({ fromPopState: true });
+      }
+      if (targetModal !== 'product' && this.productBottomSheet && this.productBottomSheet.style.display === 'flex') {
+        this.closeProductSheet({ fromPopState: true });
+      }
+      if (targetModal !== 'onboarding' && this.onboardingOverlay && this.onboardingOverlay.style.display === 'flex') {
+        this.finishOnboarding({ fromPopState: true });
+      }
+
+      // 2. Apply main view / tabs / category filter
+      const nextView = targetState.view || 'catalog';
+      const nextHomeTab = targetState.homeTab || 'categories';
+      const nextCat = targetState.category || 'all';
+      const nextOrdersTab = targetState.ordersTab || 'current';
+
+      if (hadRouteChange) {
+        const applyDom = () => {
+          if (nextView === 'catalog') {
+            this.selectedCategory = nextCat;
+            this.setHomeTab(nextHomeTab, false, { history: 'none', animate: false });
+          } else if (nextView === 'orders') {
+            this.currentOrdersTab = nextOrdersTab;
+          }
+          if (nextView !== this.currentView) {
+            this.switchView(nextView, { history: 'none', animate: false, skipScrollReset: true });
+          } else if (nextView === 'catalog') {
+            this.renderCategories();
+            this.renderProducts();
+          } else if (nextView === 'orders') {
+            this.renderOrdersList();
+          }
+        };
+
+        this.runWithViewTransition(applyDom, { animate: !targetModal });
+
+        const savedY = this._scrollByRoute.get(this.getRouteScrollKey(targetState)) || 0;
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: savedY, behavior: 'instant' });
+        });
+      }
+
+      // 3. Reopen modal on Forward navigation when supported
+      if (targetModal === 'product' && targetState.productId) {
+        const exists = this.products.some((p) => String(p.id) === String(targetState.productId));
+        if (exists) {
+          this.openProductSheet(targetState.productId, { history: 'none' });
+        } else {
+          this._pendingDeepLinkProductId = targetState.productId;
+        }
+      } else if (targetModal === 'onboarding') {
+        this.openOnboarding({ history: 'none' });
+      } else if (targetModal === 'geodata') {
+        this.showGeodataPrivacyDialog({ history: 'none' });
+      }
+    } finally {
+      this._isRestoringHistory = false;
+    }
+  }
+
+  initBottomSheetDragDismiss() {
+    if (!this.productBottomSheet) return;
+    const card = this.productBottomSheet.querySelector('.product-bottom-sheet-card');
+    const handle = document.getElementById('sheetDragHandle');
+    const bodyScroll = this.productBottomSheet.querySelector('.sheet-body-scroll');
+    if (!card) return;
+
+    let isTracking = false;
+    let isDragging = false;
+    let startedOnHandle = false;
+    let startX = 0;
+    let startY = 0;
+    let startAt = 0;
+    let currentDy = 0;
+
+    const resetCardStyle = () => {
+      card.classList.remove('is-dragging');
+      card.style.transition = '';
+      card.style.transform = '';
+    };
+
+    this.productBottomSheet.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.productBottomSheet.style.display !== 'flex') return;
+        if (!e.touches || e.touches.length !== 1) return;
+        const target = e.target;
+        if (!card.contains(target)) return;
+
+        const interactive = target.closest('input, textarea, select, button, .qty-btn, .qty-select, .sheet-tag-btn, .sheet-option-chip');
+        startedOnHandle = Boolean((handle && handle.contains(target)) || target.closest('.sheet-header-product'));
+        if (interactive && !startedOnHandle) return;
+
+        const atTop = !bodyScroll || bodyScroll.scrollTop <= 1;
+        if (!startedOnHandle && !atTop) return;
+
+        isTracking = true;
+        isDragging = false;
+        currentDy = 0;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        startAt = Date.now();
+      },
+      { passive: true }
+    );
+
+    this.productBottomSheet.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isTracking || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+
+        if (!isDragging) {
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+            isTracking = false;
+            return;
+          }
+          if (!startedOnHandle && dy <= 6) {
+            if (dy < -4) isTracking = false;
+            return;
+          }
+          if (Math.abs(dy) < 6) return;
+          isDragging = true;
+          card.classList.add('is-dragging');
+        }
+
+        const translateY = dy >= 0 ? dy : -Math.min(18, Math.abs(dy) * 0.16);
+        currentDy = translateY;
+        card.style.transform = `translate3d(0, ${translateY}px, 0)`;
+        if (e.cancelable && dy > 0) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
+    const finishDrag = () => {
+      if (!isTracking) return;
+      isTracking = false;
+      if (!isDragging) return;
+      isDragging = false;
+
+      const elapsed = Math.max(1, Date.now() - startAt);
+      const velocity = currentDy / elapsed;
+      const shouldDismiss = currentDy > 110 || (velocity > 0.55 && currentDy > 42);
+
+      card.classList.remove('is-dragging');
+      if (shouldDismiss) {
+        card.style.transition = 'transform 170ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+        card.style.transform = 'translate3d(0, 100%, 0)';
+        setTimeout(() => {
+          resetCardStyle();
+          if (this.productBottomSheet && this.productBottomSheet.style.display === 'flex') {
+            this.closeProductSheet();
+          }
+        }, 165);
+      } else {
+        card.style.transition = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+        card.style.transform = 'translate3d(0, 0, 0)';
+        setTimeout(() => {
+          resetCardStyle();
+        }, 205);
+      }
+    };
+
+    this.productBottomSheet.addEventListener('touchend', finishDrag, { passive: true });
+    this.productBottomSheet.addEventListener('touchcancel', finishDrag, { passive: true });
+  }
+
+  getEdgeSwipeIndicator() {
+    if (!this._edgeSwipeIndicator) {
+      const el = document.createElement('div');
+      el.className = 'nav-edge-swipe-indicator';
+      el.setAttribute('aria-hidden', 'true');
+      el.textContent = '‹';
+      document.body.appendChild(el);
+      this._edgeSwipeIndicator = el;
+    }
+    return this._edgeSwipeIndicator;
+  }
+
+  initEdgeSwipeNavigation() {
+    // Let Safari browser mode use its own hardware-accelerated screen-edge swipe;
+    // enable custom edge-swipe pill for Standalone PWA (iOS/Android) and Android Chrome.
+    if (!this.isStandalonePwa() && !this.isAndroidDevice()) return;
+
+    let active = false;
+    let dir = null;
+    let startX = 0;
+    let startY = 0;
+    let lockedAxis = null;
+    let lastSignedDx = 0;
+
+    const resetIndicator = () => {
+      if (!this._edgeSwipeIndicator) return;
+      this._edgeSwipeIndicator.classList.remove('visible', 'ready');
+      this._edgeSwipeIndicator.style.transform = '';
+    };
+
+    const canSwipeDirection = (direction) => {
+      if (direction === 'back') {
+        if (window.navigation && typeof window.navigation.canGoBack === 'boolean') {
+          return window.navigation.canGoBack;
+        }
+        return this._navCursor > 0 || Boolean(this.getActiveModalName());
+      }
+      if (direction === 'forward') {
+        if (this.getActiveModalName()) return false;
+        if (window.navigation && typeof window.navigation.canGoForward === 'boolean') {
+          return window.navigation.canGoForward;
+        }
+        return this._navCursor < this._navMaxCursor;
+      }
+      return false;
+    };
+
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.isGeoGateBlocked()) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const vw = window.innerWidth || document.documentElement.clientWidth || 375;
+        const edgeWidth = 24;
+
+        let candidateDir = null;
+        if (touch.clientX <= edgeWidth) {
+          candidateDir = 'back';
+        } else if (touch.clientX >= vw - edgeWidth) {
+          candidateDir = 'forward';
+        }
+        if (!candidateDir || !canSwipeDirection(candidateDir)) return;
+
+        const target = e.target;
+        if (
+          target &&
+          target.closest(
+            '.leaflet-container, .category-filter-pills, .onboarding-slider, input, textarea, select'
+          )
+        ) {
+          return;
+        }
+
+        active = true;
+        dir = candidateDir;
+        startX = touch.clientX;
+        startY = touch.clientY;
+        lockedAxis = null;
+        lastSignedDx = 0;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!active || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+
+        if (!lockedAxis) {
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+          if (Math.abs(dy) > Math.abs(dx) * 1.1) {
+            active = false;
+            resetIndicator();
+            return;
+          }
+          lockedAxis = 'x';
+        }
+
+        const signedDx = dir === 'back' ? dx : -dx;
+        if (signedDx <= 0) {
+          lastSignedDx = 0;
+          resetIndicator();
+          return;
+        }
+
+        lastSignedDx = signedDx;
+        const progress = Math.min(1, signedDx / 76);
+        const indicator = this.getEdgeSwipeIndicator();
+        indicator.dataset.dir = dir;
+        indicator.textContent = dir === 'back' ? '‹' : '›';
+        indicator.classList.add('visible');
+        indicator.classList.toggle('ready', signedDx >= 64);
+
+        const offset = dir === 'back' ? -34 + progress * 48 : 34 - progress * 48;
+        indicator.style.transform = `translate3d(${offset}px, -50%, 0)`;
+
+        if (e.cancelable && signedDx > 14) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
+    const endGesture = () => {
+      if (!active) return;
+      const shouldTrigger = lockedAxis === 'x' && lastSignedDx >= 64;
+      const triggerDir = dir;
+      active = false;
+      dir = null;
+      lockedAxis = null;
+      lastSignedDx = 0;
+      resetIndicator();
+
+      if (shouldTrigger) {
+        if (triggerDir === 'back') {
+          window.history.back();
+        } else if (triggerDir === 'forward') {
+          window.history.forward();
+        }
+      }
+    };
+
+    document.addEventListener('touchend', endGesture, { passive: true });
+    document.addEventListener('touchcancel', endGesture, { passive: true });
+  }
+
+  switchView(viewName, { history = 'push', animate = true, skipScrollReset = false } = {}) {
     if (this.isGeoGateBlocked()) {
       this._geoGatePendingView = viewName;
       return;
@@ -1607,6 +2367,14 @@ class ShopApp {
     if (viewName === 'orders' && !this.isUserAuthenticated()) {
       viewName = 'catalog';
     }
+    const prevView = this.currentView;
+    const isSameView = prevView === viewName;
+
+    if (!this._isRestoringHistory && history === 'push' && !isSameView && this._navHistoryReady) {
+      const currentKey = this.getRouteScrollKey(this.buildNavState({ view: prevView }));
+      this._scrollByRoute.set(currentKey, window.scrollY || 0);
+    }
+
     this.currentView = viewName;
 
     const views = {
@@ -1623,33 +2391,45 @@ class ShopApp {
       profile: this.navProfile
     };
 
-    // Toggle view elements
-    Object.entries(views).forEach(([name, el]) => {
-      if (el) {
-        el.style.display = name === viewName ? 'flex' : 'none';
+    const applyDomChanges = () => {
+      Object.entries(views).forEach(([name, el]) => {
+        if (el) {
+          el.style.display = name === viewName ? 'flex' : 'none';
+        }
+      });
+
+      Object.entries(navButtons).forEach(([name, btn]) => {
+        if (btn) {
+          btn.classList.toggle('active', name === viewName);
+        }
+      });
+
+      this.updateFloatingCartBar();
+
+      if (viewName === 'cart') {
+        this._userToggledCartDelivery = false;
+        this._userToggledCartPrefs = false;
+        this.renderCartModalList();
+        this.updateNightCutoffBanner();
+      } else if (viewName === 'orders') {
+        this.loadOrders();
+      } else if (viewName === 'profile') {
+        this.renderProfileView();
       }
-    });
+    };
 
-    // Update bottom nav active state
-    Object.entries(navButtons).forEach(([name, btn]) => {
-      if (btn) {
-        btn.classList.toggle('active', name === viewName);
+    this.runWithViewTransition(applyDomChanges, { animate: animate && !isSameView });
+
+    if (!skipScrollReset) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    if (!this._isRestoringHistory) {
+      if (history === 'push') {
+        this.syncHistoryState('push');
+      } else if (history === 'replace') {
+        this.syncHistoryState('replace');
       }
-    });
-
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    this.updateFloatingCartBar();
-
-    // Render contents on demand
-    if (viewName === 'cart') {
-      this._userToggledCartDelivery = false;
-      this._userToggledCartPrefs = false;
-      this.renderCartModalList();
-      this.updateNightCutoffBanner();
-    } else if (viewName === 'orders') {
-      this.loadOrders();
-    } else if (viewName === 'profile') {
-      this.renderProfileView();
     }
   }
 
@@ -1671,7 +2451,13 @@ class ShopApp {
     }
   }
 
-  setHomeTab(tabName, save = true) {
+  setHomeTab(tabName, save = true, { history = 'none', animate = false } = {}) {
+    const changed = this.activeHomeTab !== tabName;
+    if (!this._isRestoringHistory && history === 'push' && changed && this._navHistoryReady) {
+      const currentKey = this.getRouteScrollKey(this.buildNavState());
+      this._scrollByRoute.set(currentKey, window.scrollY || 0);
+    }
+
     this.activeHomeTab = tabName;
     if (save) {
       try {
@@ -1680,17 +2466,30 @@ class ShopApp {
         console.warn('Could not save home tab to localStorage:', e);
       }
     }
-    if (this.tabBtnCategories) {
-      this.tabBtnCategories.classList.toggle('active', tabName === 'categories');
-    }
-    if (this.tabBtnProducts) {
-      this.tabBtnProducts.classList.toggle('active', tabName === 'products');
-    }
-    if (this.tabViewCategories) {
-      this.tabViewCategories.style.display = tabName === 'categories' ? 'block' : 'none';
-    }
-    if (this.tabViewProducts) {
-      this.tabViewProducts.style.display = tabName === 'products' ? 'block' : 'none';
+
+    const applyTabDom = () => {
+      if (this.tabBtnCategories) {
+        this.tabBtnCategories.classList.toggle('active', tabName === 'categories');
+      }
+      if (this.tabBtnProducts) {
+        this.tabBtnProducts.classList.toggle('active', tabName === 'products');
+      }
+      if (this.tabViewCategories) {
+        this.tabViewCategories.style.display = tabName === 'categories' ? 'block' : 'none';
+      }
+      if (this.tabViewProducts) {
+        this.tabViewProducts.style.display = tabName === 'products' ? 'block' : 'none';
+      }
+    };
+
+    this.runWithViewTransition(applyTabDom, { animate: animate && changed });
+
+    if (!this._isRestoringHistory) {
+      if (history === 'push' && changed) {
+        this.syncHistoryState('push');
+      } else if (history === 'replace') {
+        this.syncHistoryState('replace');
+      }
     }
   }
 
@@ -1771,11 +2570,12 @@ class ShopApp {
     });
   }
 
-  openOnboarding() {
+  openOnboarding({ history = 'push' } = {}) {
     if (this.isGeoGateBlocked()) {
       this._geoGatePendingOnboarding = true;
       return;
     }
+    const alreadyOpen = Boolean(this.onboardingOverlay && this.onboardingOverlay.style.display === 'flex');
     this.setSlide(0);
     if (this.chkDontShowOnboarding) {
       this.chkDontShowOnboarding.checked = false;
@@ -1783,6 +2583,9 @@ class ShopApp {
     if (this.onboardingOverlay) {
       this.onboardingOverlay.style.display = 'flex';
       document.body.classList.add('modal-open');
+    }
+    if (!alreadyOpen && !this._isRestoringHistory && history === 'push') {
+      this.pushModalHistory('onboarding');
     }
   }
 
@@ -1809,16 +2612,20 @@ class ShopApp {
     }
   }
 
-  finishOnboarding() {
+  finishOnboarding({ fromPopState = false } = {}) {
+    if (!this.onboardingOverlay || this.onboardingOverlay.style.display === 'none') {
+      return;
+    }
     if (this.chkDontShowOnboarding && this.chkDontShowOnboarding.checked) {
       localStorage.setItem('freshmarket_hide_onboarding', 'true');
       if (this.sb && this.currentUser) {
         this.updateProfileField({ onboarding_completed: true });
       }
     }
-    if (this.onboardingOverlay) {
-      this.onboardingOverlay.style.display = 'none';
-      this.updateModalOpenState();
+    this.onboardingOverlay.style.display = 'none';
+    this.updateModalOpenState();
+    if (!fromPopState && !this._isRestoringHistory && this.isTopHistoryModal('onboarding')) {
+      this.popModalHistory('onboarding');
     }
   }
 
@@ -1831,9 +2638,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.102', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.102', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.102', fetchOpts);
+      let resp = await fetch('./data/products_dictionary.json?v=1.5.103', fetchOpts);
+      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.103', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.103', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -1943,6 +2750,14 @@ class ShopApp {
           this.products = this.enrichProductsWithDict(visibleProducts);
           this.renderProducts();
           this.renderCategories();
+          if (this._pendingDeepLinkProductId) {
+            const targetPid = this._pendingDeepLinkProductId;
+            this._pendingDeepLinkProductId = null;
+            const targetProduct = this.products.find((p) => String(p.id) === String(targetPid));
+            if (targetProduct && !this.isGeoGateBlocked()) {
+              this.openProductSheet(targetProduct.id, { history: 'push' });
+            }
+          }
           return;
         } else if (error) {
           console.warn(this.logPrefix, 'Supabase fetch error:', error);
@@ -2082,9 +2897,12 @@ class ShopApp {
 
     this.shopCategoriesContainer.querySelectorAll('.filter-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.selectedCategory = btn.dataset.category;
+        const nextCat = btn.dataset.category;
+        if (nextCat === this.selectedCategory) return;
+        this.selectedCategory = nextCat;
         this.renderCategories();
         this.renderProducts();
+        this.syncHistoryState('push');
       });
     });
 
@@ -2120,10 +2938,13 @@ class ShopApp {
       this.shopCategoryGrid.querySelectorAll('.category-card').forEach((card) => {
         card.addEventListener('click', () => {
           const catId = card.dataset.category;
+          const prevKey = this.getRouteScrollKey(this.buildNavState());
+          this._scrollByRoute.set(prevKey, window.scrollY || 0);
           this.selectedCategory = catId;
-          this.setHomeTab('products');
+          this.setHomeTab('products', true, { history: 'none', animate: true });
           this.renderCategories();
           this.renderProducts();
+          this.syncHistoryState('push');
           window.scrollTo({ top: 0, behavior: 'smooth' });
           setTimeout(() => {
             const currentActivePill = this.shopCategoriesContainer?.querySelector('.filter-pill.active');
@@ -2547,9 +3368,10 @@ class ShopApp {
   // ------------------------------------------------------------------------
   // Product Bottom Sheet Implementation
   // ------------------------------------------------------------------------
-  openProductSheet(productId) {
+  openProductSheet(productId, { history = 'push' } = {}) {
     const product = this.products.find((p) => p.id === productId);
     if (!product || !this.productBottomSheet) return;
+    const alreadyOpen = this.productBottomSheet.style.display === 'flex';
 
     this.activeSheetProductId = productId;
     const cartItem = this.cart[productId];
@@ -2657,10 +3479,19 @@ class ShopApp {
     this.updateSheetSubmitBtnText(product, inCart);
 
     // Show modal and reset scroll position to the hero image
+    const sheetCard = this.productBottomSheet.querySelector('.product-bottom-sheet-card');
+    if (sheetCard) {
+      sheetCard.classList.remove('is-dragging');
+      sheetCard.style.transition = '';
+      sheetCard.style.transform = '';
+    }
     const bodyScroll = this.productBottomSheet.querySelector('.sheet-body-scroll');
     if (bodyScroll) bodyScroll.scrollTop = 0;
     this.productBottomSheet.style.display = 'flex';
     document.body.classList.add('modal-open');
+    if (!alreadyOpen && !this._isRestoringHistory && history === 'push') {
+      this.pushModalHistory('product', { productId: product.id });
+    }
   }
 
   updateSheetSubmitBtnText(product, inCart) {
@@ -2687,16 +3518,26 @@ class ShopApp {
     }
   }
 
-  closeProductSheet() {
-    if (this.productBottomSheet) {
-      this.productBottomSheet.style.display = 'none';
-      this.updateModalOpenState();
+  closeProductSheet({ fromPopState = false } = {}) {
+    if (!this.productBottomSheet || this.productBottomSheet.style.display === 'none') {
+      return;
     }
+    const sheetCard = this.productBottomSheet.querySelector('.product-bottom-sheet-card');
+    if (sheetCard) {
+      sheetCard.classList.remove('is-dragging');
+      sheetCard.style.transition = '';
+      sheetCard.style.transform = '';
+    }
+    this.productBottomSheet.style.display = 'none';
+    this.updateModalOpenState();
     this.activeSheetProductId = null;
     this.activeSheetSelectedQty = null;
     this.activeSheetSelectedQtyNum = null;
     this.activeSheetSelectedUnit = null;
     this.activeSheetQtyController = null;
+    if (!fromPopState && !this._isRestoringHistory && this.isTopHistoryModal('product')) {
+      this.popModalHistory('product');
+    }
   }
 
   submitProductSheet() {
@@ -6474,32 +7315,37 @@ class ShopApp {
     if (this.dialogMessage) this.dialogMessage.textContent = message || '';
     if (this.dialogBtnOk) this.dialogBtnOk.textContent = buttonText || defaultBtn;
 
+    const alreadyOpen = this.alertDialog.style.display === 'flex';
     this.alertDialog.style.display = 'flex';
     document.body.classList.add('modal-open');
+    if (!alreadyOpen && !this._isRestoringHistory) {
+      this.pushModalHistory('alert');
+    }
 
     const handleDismiss = () => {
-      this.closeAlertDialog();
-      if (typeof onConfirm === 'function') onConfirm();
+      this.closeAlertDialog({ onAfterPop: onConfirm });
     };
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       }
     };
+    if (this._activeAlertKeydownHandler) {
+      window.removeEventListener('keydown', this._activeAlertKeydownHandler);
+    }
+    this._activeAlertKeydownHandler = onKeyDown;
+    this._activeAlertDismissHandler = typeof onConfirm === 'function' ? onConfirm : null;
     window.addEventListener('keydown', onKeyDown, { once: true });
 
     if (this.dialogBtnOk) {
       this.dialogBtnOk.onclick = () => {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       };
     }
 
     this.alertDialog.onclick = (e) => {
       if (e.target === this.alertDialog) {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       }
     };
@@ -6529,44 +7375,47 @@ class ShopApp {
       this.dialogBtnCancel.style.display = 'inline-flex';
     }
 
+    const alreadyOpen = this.alertDialog.style.display === 'flex';
     this.alertDialog.style.display = 'flex';
     document.body.classList.add('modal-open');
+    if (!alreadyOpen && !this._isRestoringHistory) {
+      this.pushModalHistory('alert');
+    }
 
     const handleConfirm = () => {
-      this.closeAlertDialog();
-      if (typeof onConfirm === 'function') onConfirm();
+      this.closeAlertDialog({ onAfterPop: onConfirm });
     };
 
     const handleCancel = () => {
-      this.closeAlertDialog();
-      if (typeof onCancel === 'function') onCancel();
+      this.closeAlertDialog({ onAfterPop: onCancel });
     };
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        window.removeEventListener('keydown', onKeyDown);
         handleCancel();
       }
     };
+    if (this._activeAlertKeydownHandler) {
+      window.removeEventListener('keydown', this._activeAlertKeydownHandler);
+    }
+    this._activeAlertKeydownHandler = onKeyDown;
+    this._activeAlertDismissHandler = typeof onCancel === 'function' ? onCancel : null;
     window.addEventListener('keydown', onKeyDown, { once: true });
 
     if (this.dialogBtnOk) {
       this.dialogBtnOk.onclick = () => {
-        window.removeEventListener('keydown', onKeyDown);
         handleConfirm();
       };
     }
 
     if (this.dialogBtnCancel) {
       this.dialogBtnCancel.onclick = () => {
-        window.removeEventListener('keydown', onKeyDown);
         handleCancel();
       };
     }
 
     this.alertDialog.onclick = (e) => {
       if (e.target === this.alertDialog) {
-        window.removeEventListener('keydown', onKeyDown);
         handleCancel();
       }
     };
@@ -6585,7 +7434,13 @@ class ShopApp {
     }
   }
 
-  closeAlertDialog() {
+  closeAlertDialog({ fromPopState = false, onAfterPop = null } = {}) {
+    if (this._activeAlertKeydownHandler) {
+      window.removeEventListener('keydown', this._activeAlertKeydownHandler);
+      this._activeAlertKeydownHandler = null;
+    }
+    this._activeAlertDismissHandler = null;
+    const wasOpen = Boolean(this.alertDialog && this.alertDialog.style.display === 'flex');
     if (this.alertDialog) {
       this.alertDialog.style.display = 'none';
       if (this.dialogBtnCancel) {
@@ -6593,17 +7448,30 @@ class ShopApp {
       }
     }
     this.updateModalOpenState();
+    if (!wasOpen) {
+      if (typeof onAfterPop === 'function') onAfterPop();
+      return;
+    }
+    if (!fromPopState && !this._isRestoringHistory && this.isTopHistoryModal('alert')) {
+      this.popModalHistory('alert', onAfterPop);
+    } else if (typeof onAfterPop === 'function') {
+      onAfterPop();
+    }
   }
 
-  showGeodataPrivacyDialog() {
+  showGeodataPrivacyDialog({ history = 'push' } = {}) {
     if (!this.geodataDialog) {
       this.geodataDialog = document.getElementById('geodataPrivacyDialog');
       this.btnGeodataModalClose = document.getElementById('btnGeodataModalClose');
     }
     if (!this.geodataDialog) return;
 
+    const alreadyOpen = this.geodataDialog.style.display === 'flex';
     this.geodataDialog.style.display = 'flex';
     document.body.classList.add('modal-open');
+    if (!alreadyOpen && !this._isRestoringHistory && history === 'push') {
+      this.pushModalHistory('geodata');
+    }
 
     const handleDismiss = () => {
       this.closeGeodataPrivacyDialog();
@@ -6611,32 +7479,41 @@ class ShopApp {
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       }
     };
+    if (this._geodataKeydownHandler) {
+      window.removeEventListener('keydown', this._geodataKeydownHandler);
+    }
+    this._geodataKeydownHandler = onKeyDown;
     window.addEventListener('keydown', onKeyDown, { once: true });
 
     if (this.btnGeodataModalClose) {
       this.btnGeodataModalClose.onclick = () => {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       };
     }
 
     this.geodataDialog.onclick = (e) => {
       if (e.target === this.geodataDialog) {
-        window.removeEventListener('keydown', onKeyDown);
         handleDismiss();
       }
     };
   }
 
-  closeGeodataPrivacyDialog() {
-    if (this.geodataDialog) {
-      this.geodataDialog.style.display = 'none';
+  closeGeodataPrivacyDialog({ fromPopState = false } = {}) {
+    if (this._geodataKeydownHandler) {
+      window.removeEventListener('keydown', this._geodataKeydownHandler);
+      this._geodataKeydownHandler = null;
     }
+    if (!this.geodataDialog || this.geodataDialog.style.display === 'none') {
+      return;
+    }
+    this.geodataDialog.style.display = 'none';
     this.updateModalOpenState();
+    if (!fromPopState && !this._isRestoringHistory && this.isTopHistoryModal('geodata')) {
+      this.popModalHistory('geodata');
+    }
   }
 
   getFriendlyErrorMessage(err) {

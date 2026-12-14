@@ -379,7 +379,8 @@
     "app_installed": "🎉 កម្មវិធី {brand} ត្រូវបានដំឡើងដោយជោគជ័យ!",
     "install_hint": "ℹ️ ដើម្បីដំឡើង៖ ចុច 'Share / Menu' ក្នុង browser ហើយជ្រើស 'Add to Home Screen'",
     "install_started": "✅ បានចាប់ផ្តើមការដំឡើងកម្មវិធី",
-    "settings_saved": "បានរក្សាទុកការកំណត់ដោយជោគជ័យ"
+    "settings_saved": "បានរក្សាទុកការកំណត់ដោយជោគជ័យ",
+    "back_exit_confirm": "សូមចុច «ត្រឡប់ក្រោយ» ម្តងទៀតដើម្បីចាកចេញ"
   },
   "dialogs": {
     "btn_ok": "យល់ព្រម",

@@ -877,4 +877,101 @@
   display: flex;
 }
 
+/* ==========================================================================
+   NATIVE APP NAVIGATION, OVERSCROLL, VIEW TRANSITIONS & TOUCH GESTURES
+   ========================================================================== */
+html,
+body,
+.shop-main-content {
+  overscroll-behavior-y: contain;
+}
+
+.shop-main-content.vt-transitioning {
+  view-transition-name: shop-view;
+}
+
+@keyframes fmViewFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fmViewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(shop-view) {
+  animation: 130ms cubic-bezier(0.2, 0.8, 0.2, 1) both fmViewFadeOut;
+}
+
+::view-transition-new(shop-view) {
+  animation: 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both fmViewFadeIn;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(shop-view),
+  ::view-transition-new(shop-view) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+#productBottomSheet .sheet-drag-handle-wrap {
+  touch-action: none;
+}
+
+#productBottomSheet .product-bottom-sheet-card.is-dragging {
+  transition: none !important;
+  will-change: transform;
+}
+
+.nav-edge-swipe-indicator {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  z-index: 9999;
+  width: 34px;
+  height: 52px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-44px, -50%, 0);
+  transition: opacity 120ms ease, background-color 140ms ease;
+}
+
+.nav-edge-swipe-indicator[data-dir="forward"] {
+  left: auto;
+  right: 0;
+  transform: translate3d(44px, -50%, 0);
+}
+
+.nav-edge-swipe-indicator.visible {
+  opacity: 1;
+}
+
+.nav-edge-swipe-indicator.ready {
+  background: var(--accent-emerald, #059669);
+}
+
+
 

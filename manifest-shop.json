@@ -4,8 +4,11 @@
   "short_name": "Riper",
   "description": "Заказ и доставка свежих продуктов с рынка",
   "start_url": "./shop.html",
-  "scope": "./shop.html",
+  "scope": "./",
   "display": "standalone",
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
   "background_color": "#f5f5f7",
   "theme_color": "#f5f5f7",
   "orientation": "portrait",
