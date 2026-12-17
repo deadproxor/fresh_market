@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.103';
+const APP_VERSION = '1.5.105';
 window.APP_VERSION = APP_VERSION;
 
 const ALLOWED_GEMINI_MODELS = [
@@ -501,7 +501,7 @@ class SupabaseAdapter {
             token = parsed.access_token;
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     return {
@@ -528,7 +528,7 @@ class SupabaseAdapter {
         if (Array.isArray(data) && data.length > 0) {
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          } catch (_) {}
+          } catch (_) { }
         }
         return data;
       } catch (err) {
@@ -2140,7 +2140,7 @@ class App {
       localStorage.removeItem('freshmarket_gemini_model');
       localStorage.removeItem('freshmarket_gemini_custom_model');
       localStorage.removeItem('freshmarket_storage_provider');
-    } catch (_) {}
+    } catch (_) { }
   }
 
   openSettingsModal(isTriggeredByPhoto = false) {
@@ -2801,12 +2801,12 @@ class App {
               try {
                 const errBody = await error.context.json();
                 if (errBody?.error) errorDetail = errBody.error;
-              } catch (_) {}
+              } catch (_) { }
             } else if (error.context && typeof error.context.text === 'function') {
               try {
                 const errText = await error.context.text();
                 if (errText) errorDetail = errText;
-              } catch (_) {}
+              } catch (_) { }
             }
             console.warn('[Admin] Edge Function gemini-vision returned error:', errorDetail);
             throw new Error(errorDetail || 'Ошибка Edge Function gemini-vision');
@@ -3339,7 +3339,7 @@ class App {
             this.renderProductsList();
           }
         }
-      } catch (_) {}
+      } catch (_) { }
 
       if (restoredFromCache) {
         this.showToast('⚠️ Сбой сети: показана локальная копия каталога', 'warning');
@@ -4324,10 +4324,10 @@ class App {
           <div class="recent-name-en">${this.escapeHtml(item.name_en)}</div>
           ${item.name_kh ? `<div class="recent-name-kh khmer-font">${this.escapeHtml(item.name_kh)}</div>` : ''}
           ${(() => {
-            const catObj = CATEGORIES.find(c => c.name === item.category || c.id === item.category);
-            const catDisplayName = catObj ? catObj.name : (item.category || '');
-            return `<div class="recent-name-ru">${this.escapeHtml(item.name_ru)} • <span class="recent-cat">${this.escapeHtml(catDisplayName)}</span></div>`;
-          })()}
+          const catObj = CATEGORIES.find(c => c.name === item.category || c.id === item.category);
+          const catDisplayName = catObj ? catObj.name : (item.category || '');
+          return `<div class="recent-name-ru">${this.escapeHtml(item.name_ru)} • <span class="recent-cat">${this.escapeHtml(catDisplayName)}</span></div>`;
+        })()}
         </div>
         ${item.img_url ? `<img src="${sanitizeUrl(item.img_url)}" class="recent-img" alt="${this.escapeHtml(item.name_en)}" />` : ''}
       `;
@@ -4846,10 +4846,10 @@ class App {
             <div class="unit-input-wrap">
               <select id="editUnit" class="text-input select-input unit-select">
                 ${UNITS.map(u => {
-                  const currentUnitKey = (getUnitInfo(item.unit) || {}).key;
-                  const isSel = (currentUnitKey === u.id || item.unit === u.id || item.unit === u.label);
-                  return `<option value="${u.id}" ${isSel ? 'selected' : ''}>${u.label}</option>`;
-                }).join('')}
+      const currentUnitKey = (getUnitInfo(item.unit) || {}).key;
+      const isSel = (currentUnitKey === u.id || item.unit === u.id || item.unit === u.label);
+      return `<option value="${u.id}" ${isSel ? 'selected' : ''}>${u.label}</option>`;
+    }).join('')}
               </select>
             </div>
           </div>
@@ -5189,7 +5189,7 @@ class App {
 }
 
 // Global initialization helper for Admin Auth gate
-window.initAdminCatalog = function() {
+window.initAdminCatalog = function () {
   if (!window.app) {
     window.app = new App();
     window.showToast = (msg, type, duration) => window.app?.showToast(msg, type, duration);

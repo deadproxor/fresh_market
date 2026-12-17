@@ -19,7 +19,7 @@
   function getBasePath() {
     if (typeof window === 'undefined' || !window.location) return './';
     const path = window.location.pathname || '';
-    return (path.includes('/admin/') || path.endsWith('/admin')) ? '../' : './';
+    return /\/(admin|shop)(\/|$)/i.test(path) ? '../' : './';
   }
 
   function getBrandInfo() {
@@ -62,8 +62,9 @@
   // --------------------------------------------------------------------------
   // 2. Оверлей геолокации (#geoGateOverlay)
   // --------------------------------------------------------------------------
-  function getGeoGateHtml({ privacyHref = 'privacy-geodata.html', hasI18n = false, translate } = {}) {
+  function getGeoGateHtml({ privacyHref, hasI18n = false, translate } = {}) {
     const base = getBasePath();
+    const resolvedPrivacyHref = privacyHref || `${base}privacy-geodata.html`;
     const brand = getBrandInfo();
     const logoSrc = `${base}${OVERLAY_LOGOS.geoGate}`;
     const t = typeof translate === 'function' ? translate : (k) => k;
@@ -95,7 +96,7 @@
         </div>
 
         <!--div class="geo-gate-footer">
-          <a href="${privacyHref}" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">${t('geo_gate.privacy_link')}</a>
+          <a href="${resolvedPrivacyHref}" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">${t('geo_gate.privacy_link')}</a>
         </div-->
       </div>
     `;
@@ -120,7 +121,8 @@
   // --------------------------------------------------------------------------
   // 4. Модальное окно политики геоданных (#geodataPrivacyDialog)
   // --------------------------------------------------------------------------
-  function getGeodataDialogHtml(privacyHref = 'privacy-geodata.html?from=shop') {
+  function getGeodataDialogHtml(privacyHref) {
+    const resolvedPrivacyHref = privacyHref || `${getBasePath()}privacy-geodata.html?from=shop`;
     return `
       <div class="dialog-card">
         <h3 class="dialog-title" id="geodataDialogTitle" data-i18n="cart.geodata_modal_title">Конфиденциальность и геоданные</h3>
@@ -130,7 +132,7 @@
           внешним серверам не передаются.
         </p>
         <button type="button" class="btn btn-primary dialog-btn" id="btnGeodataModalClose" data-i18n="cart.geodata_modal_close">Понятно</button>
-        <a href="${privacyHref}" class="dialog-link" target="_blank" rel="noopener noreferrer" data-i18n="cart.geodata_modal_link">
+        <a href="${resolvedPrivacyHref}" class="dialog-link" target="_blank" rel="noopener noreferrer" data-i18n="cart.geodata_modal_link">
           Читать полный текст политики →
         </a>
       </div>

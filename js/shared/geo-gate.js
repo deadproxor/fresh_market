@@ -46,15 +46,13 @@
 
   function resolvePrivacyHref() {
     const p = (window.location.pathname || '').toLowerCase();
-    if (p.includes('/admin/') || p.endsWith('/admin')) {
+    if (/\/admin(\/|$)/.test(p)) {
       return '../privacy-geodata.html?from=admin';
     }
-    let from = 'landing';
-    if (p.endsWith('/shop.html') || p.endsWith('shop.html')) {
-      from = 'shop';
-    } else if (p.endsWith('/components.html') || p.endsWith('components.html')) {
-      from = 'components';
+    if (/\/shop(\/|$)/.test(p)) {
+      return '../privacy-geodata.html?from=shop';
     }
+    const from = (p.endsWith('/components.html') || p.endsWith('components.html')) ? 'components' : 'landing';
     return 'privacy-geodata.html?from=' + from;
   }
 
@@ -110,13 +108,13 @@
       if (typeof options.onLock === 'function') {
         this.onLockCallbacks.push(options.onLock);
         if (this.booted && this.isBlocked()) {
-          try { options.onLock(this.state, this.lastDistanceKm); } catch (_) {}
+          try { options.onLock(this.state, this.lastDistanceKm); } catch (_) { }
         }
       }
       if (typeof options.onUnlock === 'function') {
         this.onUnlockCallbacks.push(options.onUnlock);
         if (this.booted && !this.isBlocked()) {
-          try { options.onUnlock(this.lastCoords); } catch (_) {}
+          try { options.onUnlock(this.lastCoords); } catch (_) { }
         }
       }
     }
@@ -185,26 +183,26 @@
       const brandName = (window.FreshMarketBrand && window.FreshMarketBrand.current && window.FreshMarketBrand.current.name) || 'Riper';
       return (
         '<div class="geo-gate-card" id="geoGateCard" data-geo-state="checking">' +
-          '<div class="geo-gate-top">' +
-            '<div class="geo-gate-brand">' +
-              '<span class="geo-gate-logo" data-brand-logo="header"></span>' +
-              '<span data-brand-name>' + brandName + '</span>' +
-            '</div>' +
-            (hasI18n ? '<div id="geoGateLangPicker" data-lang-picker></div>' : '') +
-          '</div>' +
-          '<div class="geo-gate-indicator" id="geoGateIndicator" aria-hidden="true">' +
-            '<span class="geo-gate-spinner"></span>' +
-          '</div>' +
-          '<h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title">' + this.t('geo_gate.checking_title') + '</h2>' +
-          '<p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc">' + this.t('geo_gate.checking_desc') + '</p>' +
-          '<div class="geo-gate-distance-pill" id="geoGateDistance" style="display: none;"></div>' +
-          '<div class="geo-gate-hint" id="geoGateHint" style="display: none;"></div>' +
-          '<div class="geo-gate-actions" id="geoGateActions" style="display: none;">' +
-            '<button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">' + this.t('geo_gate.btn_enable') + '</button>' +
-          '</div>' +
-          '<!--div class="geo-gate-footer">' +
-            '<a href="' + privacyHref + '" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">' + this.t('geo_gate.privacy_link') + '</a>' +
-          '</div-->' +
+        '<div class="geo-gate-top">' +
+        '<div class="geo-gate-brand">' +
+        '<span class="geo-gate-logo" data-brand-logo="header"></span>' +
+        '<span data-brand-name>' + brandName + '</span>' +
+        '</div>' +
+        (hasI18n ? '<div id="geoGateLangPicker" data-lang-picker></div>' : '') +
+        '</div>' +
+        '<div class="geo-gate-indicator" id="geoGateIndicator" aria-hidden="true">' +
+        '<span class="geo-gate-spinner"></span>' +
+        '</div>' +
+        '<h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title">' + this.t('geo_gate.checking_title') + '</h2>' +
+        '<p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc">' + this.t('geo_gate.checking_desc') + '</p>' +
+        '<div class="geo-gate-distance-pill" id="geoGateDistance" style="display: none;"></div>' +
+        '<div class="geo-gate-hint" id="geoGateHint" style="display: none;"></div>' +
+        '<div class="geo-gate-actions" id="geoGateActions" style="display: none;">' +
+        '<button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">' + this.t('geo_gate.btn_enable') + '</button>' +
+        '</div>' +
+        '<!--div class="geo-gate-footer">' +
+        '<a href="' + privacyHref + '" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">' + this.t('geo_gate.privacy_link') + '</a>' +
+        '</div-->' +
         '</div>'
       );
     }
@@ -381,7 +379,7 @@
       this.renderState(state, distanceKm);
 
       this.onLockCallbacks.forEach((cb) => {
-        try { cb(state, distanceKm); } catch (_) {}
+        try { cb(state, distanceKm); } catch (_) { }
       });
     }
 
@@ -402,7 +400,7 @@
       }
 
       this.onUnlockCallbacks.forEach((cb) => {
-        try { cb(this.lastCoords); } catch (_) {}
+        try { cb(this.lastCoords); } catch (_) { }
       });
     }
 
@@ -520,7 +518,7 @@
           const perm = await navigator.permissions.query({ name: 'geolocation' });
           permState = perm?.state || 'prompt';
         }
-      } catch (_) {}
+      } catch (_) { }
 
       if (permState === 'denied') {
         this.lock('denied');

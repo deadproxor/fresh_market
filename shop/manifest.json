@@ -3,7 +3,7 @@
   "name": "Riper — Свежие продукты с рынка",
   "short_name": "Riper",
   "description": "Заказ и доставка свежих продуктов с рынка",
-  "start_url": "./shop.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "launch_handler": {
@@ -14,7 +14,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./assets/brand/riper_logo_icon_letter.png",
+      "src": "../assets/brand/riper_logo_icon_letter.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "any"

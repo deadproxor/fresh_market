@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.103';
+const SHOP_VERSION = '1.5.105';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -2632,15 +2632,26 @@ class ShopApp {
   // ------------------------------------------------------------------------
   // 6. Catalog Loading & Rendering
   // ------------------------------------------------------------------------
+  resolveAssetPath(relPath) {
+    if (!relPath) return '';
+    if (window.FreshMarketBrand && typeof window.FreshMarketBrand.resolveAssetPath === 'function') {
+      return window.FreshMarketBrand.resolveAssetPath(relPath);
+    }
+    if (/^(https?:|data:|blob:|\/)/.test(relPath)) return relPath;
+    const clean = relPath.replace(/^\.?\//, '');
+    const isSubdir = typeof window !== 'undefined' && window.location && /\/(admin|shop)(\/|$)/i.test(window.location.pathname || '');
+    return isSubdir ? `../${clean}` : `./${clean}`;
+  }
+
   async loadProduceDictionary() {
     if (this.produceDictionary && this.produceDictionary.length > 0) {
       return this.produceDictionary;
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('./data/products_dictionary.json?v=1.5.103', fetchOpts);
-      if (!resp.ok) resp = await fetch('../data/products_dictionary.json?v=1.5.103', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.103', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.105', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.105', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.105', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -2925,7 +2936,7 @@ class ShopApp {
             ${count > 0 ? `<span class="cat-card-count">${count}</span>` : ''}
             <div class="cat-card-icon-wrap">
               ${cat.img ? `
-                <img src="${cat.img}" class="cat-card-brand-img" alt="${this.escapeHtml(catName)}" loading="lazy" />
+                <img src="${this.resolveAssetPath(cat.img)}" class="cat-card-brand-img" alt="${this.escapeHtml(catName)}" loading="lazy" />
               ` : `
                 <span class="cat-card-icon">${cat.icon}</span>
               `}
@@ -3300,7 +3311,7 @@ class ShopApp {
               <img src="${this.sanitizeUrl(item.img_url)}" class="card-photo-full" alt="${this.escapeHtml(primaryName)}" loading="lazy" />
             ` : `
               <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 52px;" title="${inCart ? editOrderTitle : addToCartTitle}">
-                ${catImg ? `<img src="${catImg}" class="card-empty-brand-img" alt="${this.escapeHtml(catName)}" loading="lazy" />` : catIcon}
+                ${catImg ? `<img src="${this.resolveAssetPath(catImg)}" class="card-empty-brand-img" alt="${this.escapeHtml(catName)}" loading="lazy" />` : catIcon}
               </div>
             `}
             ${inCart ? `<span class="badge-in-cart" id="badge_${item.id}">✓ ${this.escapeHtml(qtyText)}${cartItem.comment ? ' 💬' : ''}</span>` : `<span class="badge-in-cart" id="badge_${item.id}" style="display: none;"></span>`}
@@ -3396,7 +3407,7 @@ class ShopApp {
       } else {
         const catImg = catObj ? catObj.img : null;
         this.sheetProductMedia.innerHTML = catImg
-          ? `<img src="${catImg}" class="card-empty-brand-img" alt="${this.escapeHtml(primaryName)}" />`
+          ? `<img src="${this.resolveAssetPath(catImg)}" class="card-empty-brand-img" alt="${this.escapeHtml(primaryName)}" />`
           : catIcon;
       }
     }
@@ -7219,7 +7230,7 @@ class ShopApp {
   initServiceWorker() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-shop.js', { scope: './shop.html' })
+        navigator.serviceWorker.register('./sw-shop.js', { scope: './' })
           .then((reg) => {
             console.log(this.logPrefix, 'Service Worker active with scope:', reg.scope);
           })

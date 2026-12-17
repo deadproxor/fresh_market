@@ -8,7 +8,7 @@
 
   const TARGETS = {
     shop: {
-      href: 'shop.html',
+      href: 'shop/',
       i18nKey: 'privacy_geodata.back_to_shop',
       fallbackText: '← Вернуться на рынок'
     },
@@ -31,8 +31,8 @@
 
   function resolveFromPath(pathname) {
     const p = (pathname || '').toLowerCase();
-    if (p.includes('/admin/') || p.endsWith('/admin')) return TARGETS.admin;
-    if (p.endsWith('/shop.html') || p.endsWith('shop.html')) return TARGETS.shop;
+    if (/\/admin(\/|$)/.test(p)) return TARGETS.admin;
+    if (/\/shop(\/|$)/.test(p)) return TARGETS.shop;
     if (p.endsWith('/components.html') || p.endsWith('components.html')) return TARGETS.components;
     if (p.endsWith('/index.html') || p.endsWith('/')) return TARGETS.landing;
     return null;
@@ -45,7 +45,7 @@
       if (from && TARGETS[from]) {
         return TARGETS[from];
       }
-    } catch (e) {}
+    } catch (e) { }
 
     if (document.referrer) {
       try {
@@ -60,7 +60,7 @@
             useHistoryBack: window.history.length > 1
           };
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     return TARGETS.landing;

@@ -3,11 +3,12 @@
  * Strategy: Network-First with Cache Fallback for offline market resilience
  */
 
-const CACHE_NAME = 'freshmarket-admin-v1.5.103';
+const CACHE_NAME = 'freshmarket-admin-v1.5.105';
 // Scope of /admin/sw-admin.js is /admin/, so pre-cache admin-scoped assets only
 const STATIC_ASSETS = [
   './index.html',
   './manifest.json',
+  './css/admin.css',
   './js/admin-auth.js',
   './js/admin-catalog.js'
 ];

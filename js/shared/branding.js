@@ -104,7 +104,7 @@
       if (!relPath) return '';
       if (/^(https?:|data:|blob:|\/)/.test(relPath)) return relPath;
       const clean = relPath.replace(/^\.?\//, '');
-      const isSubdir = typeof window !== 'undefined' && window.location && window.location.pathname.includes('/admin/');
+      const isSubdir = typeof window !== 'undefined' && window.location && /\/(admin|shop)(\/|$)/i.test(window.location.pathname || '');
       return isSubdir ? `../${clean}` : `./${clean}`;
     }
 

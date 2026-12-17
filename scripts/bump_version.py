@@ -31,7 +31,7 @@ SEMVER_REGEX = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$")
 
 # Target HTML Files with Asset Cache-Busters
 HTML_FILES = [
-    REPO_ROOT / "shop.html",
+    REPO_ROOT / "shop" / "index.html",
     REPO_ROOT / "admin" / "index.html",
     REPO_ROOT / "index.html",
     REPO_ROOT / "components.html",
@@ -85,10 +85,10 @@ def detect_current_versions():
     versions = {}
 
     # 1. Shop JS
-    shop_js = REPO_ROOT / "js" / "shop.js"
+    shop_js = REPO_ROOT / "shop" / "js" / "shop.js"
     if shop_js.is_file():
         m = re.search(r"const\s+SHOP_VERSION\s*=\s*'([^']+)'", shop_js.read_text(encoding="utf-8"))
-        versions["js/shop.js (SHOP_VERSION)"] = m.group(1) if m else "Not found"
+        versions["shop/js/shop.js (SHOP_VERSION)"] = m.group(1) if m else "Not found"
 
     # 2. Admin Catalog JS
     admin_cat = REPO_ROOT / "admin" / "js" / "admin-catalog.js"
@@ -97,10 +97,10 @@ def detect_current_versions():
         versions["admin/js/admin-catalog.js (APP_VERSION)"] = m.group(1) if m else "Not found"
 
     # 3. Service Worker Shop
-    sw_shop = REPO_ROOT / "sw-shop.js"
+    sw_shop = REPO_ROOT / "shop" / "sw-shop.js"
     if sw_shop.is_file():
         m = re.search(r"const\s+CACHE_NAME\s*=\s*'freshmarket-shop-v([^']+)'", sw_shop.read_text(encoding="utf-8"))
-        versions["sw-shop.js (CACHE_NAME)"] = m.group(1) if m else "Not found"
+        versions["shop/sw-shop.js (CACHE_NAME)"] = m.group(1) if m else "Not found"
 
     # 5. Service Worker Admin
     sw_admin = REPO_ROOT / "admin" / "sw-admin.js"
@@ -182,8 +182,8 @@ def apply_version(target_ver: str, dry_run: bool = False):
 
     modified_count = 0
 
-    # 1. Update sw-shop.js
-    sw_shop_path = REPO_ROOT / "sw-shop.js"
+    # 1. Update shop/sw-shop.js
+    sw_shop_path = REPO_ROOT / "shop" / "sw-shop.js"
     if sw_shop_path.is_file():
         content = sw_shop_path.read_text(encoding="utf-8")
         updated = re.sub(
@@ -192,10 +192,10 @@ def apply_version(target_ver: str, dry_run: bool = False):
             content
         )
         if update_file(sw_shop_path, updated, dry_run):
-            print(f"  ✅ sw-shop.js (freshmarket-shop-v{clean_ver})")
+            print(f"  ✅ shop/sw-shop.js (freshmarket-shop-v{clean_ver})")
             modified_count += 1
         else:
-            print("  ⏺ sw-shop.js (already up to date)")
+            print("  ⏺ shop/sw-shop.js (already up to date)")
 
     # 2. Update admin/sw-admin.js
     sw_admin_path = REPO_ROOT / "admin" / "sw-admin.js"
@@ -212,8 +212,8 @@ def apply_version(target_ver: str, dry_run: bool = False):
         else:
             print("  ⏺ admin/sw-admin.js (already up to date)")
 
-    # 3. Update js/shop.js (SHOP_VERSION + dictionary ?v= query)
-    shop_js_path = REPO_ROOT / "js" / "shop.js"
+    # 3. Update shop/js/shop.js (SHOP_VERSION + dictionary ?v= query)
+    shop_js_path = REPO_ROOT / "shop" / "js" / "shop.js"
     if shop_js_path.is_file():
         content = shop_js_path.read_text(encoding="utf-8")
         updated = re.sub(
@@ -227,10 +227,10 @@ def apply_version(target_ver: str, dry_run: bool = False):
             updated
         )
         if update_file(shop_js_path, updated, dry_run):
-            print(f"  ✅ js/shop.js (SHOP_VERSION & dictionary ?v={clean_ver})")
+            print(f"  ✅ shop/js/shop.js (SHOP_VERSION & dictionary ?v={clean_ver})")
             modified_count += 1
         else:
-            print("  ⏺ js/shop.js (already up to date)")
+            print("  ⏺ shop/js/shop.js (already up to date)")
 
     # 4. Update admin/js/admin-catalog.js
     admin_cat_path = REPO_ROOT / "admin" / "js" / "admin-catalog.js"

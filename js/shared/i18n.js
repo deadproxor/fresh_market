@@ -40,14 +40,14 @@
         if (urlLang && SUPPORTED_LANGS[urlLang.toLowerCase()]) {
           return urlLang.toLowerCase();
         }
-      } catch (e) {}
+      } catch (e) { }
 
       try {
         const savedLang = localStorage.getItem(STORAGE_KEY);
         if (savedLang && SUPPORTED_LANGS[savedLang.toLowerCase()]) {
           return savedLang.toLowerCase();
         }
-      } catch (e) {}
+      } catch (e) { }
 
       try {
         const browserLangs = navigator.languages || [navigator.language || navigator.userLanguage || ''];
@@ -60,7 +60,7 @@
           if (code === 'km') return 'km';
           if (code === 'en') return 'en';
         }
-      } catch (e) {}
+      } catch (e) { }
 
       return DEFAULT_LANG;
     }
@@ -69,8 +69,8 @@
      * Resolve base path for /locales/ depending on current page location
      */
     getLocalesBasePath() {
-      const path = window.location.pathname;
-      if (path.includes('/admin/')) {
+      const path = window.location.pathname || '';
+      if (/\/(admin|shop)(\/|$)/i.test(path)) {
         return '../locales/';
       }
       return './locales/';
@@ -225,7 +225,7 @@
 
       try {
         localStorage.setItem(STORAGE_KEY, lang);
-      } catch (e) {}
+      } catch (e) { }
 
       document.documentElement.setAttribute('lang', lang);
 
