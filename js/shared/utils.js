@@ -784,6 +784,119 @@ const FreshMarketSessionStorage = (() => {
   };
 })();
 
+/**
+ * Authoritative Market Time & Delivery Schedule Calculator (Asia/Phnom_Penh, UTC+7)
+ * Uses UTC arithmetic only (never getTimezoneOffset() + toISOString()) so results are
+ * identical across any browser/device timezone (UTC, UTC+3, UTC+7, UTC-5, etc.).
+ */
+const FreshMarketMarketTime = (() => {
+  const MARKET_TIMEZONE = 'Asia/Phnom_Penh';
+  const MARKET_OFFSET_MS = 7 * 3600000;
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function parseCutoffTime(cutoffTimeStr = '23:00') {
+    let hour = 23;
+    let minute = 0;
+    const raw = String(cutoffTimeStr || '').trim();
+    if (raw.includes(':')) {
+      const parts = raw.split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (Number.isFinite(h) && h >= 0 && h <= 23) hour = h;
+      if (Number.isFinite(m) && m >= 0 && m <= 59) minute = m;
+    }
+    return {
+      hour,
+      minute,
+      totalMins: hour * 60 + minute,
+      normalized: `${pad2(hour)}:${pad2(minute)}`
+    };
+  }
+
+  function getMarketParts(nowMs = Date.now(), clockOffsetMs = 0) {
+    const baseMs = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const offset = Number.isFinite(clockOffsetMs) ? clockOffsetMs : 0;
+    const mkt = new Date(baseMs + offset + MARKET_OFFSET_MS);
+    const year = mkt.getUTCFullYear();
+    const month = mkt.getUTCMonth() + 1;
+    const day = mkt.getUTCDate();
+    const hour = mkt.getUTCHours();
+    const minute = mkt.getUTCMinutes();
+    const second = mkt.getUTCSeconds();
+    const dateStr = `${year}-${pad2(month)}-${pad2(day)}`;
+    const yymmdd = `${String(year).slice(-2)}${pad2(month)}${pad2(day)}`;
+    return {
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      totalMins: hour * 60 + minute,
+      dateStr,
+      yymmdd
+    };
+  }
+
+  function addDaysToIsoDate(isoDate, days) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+    if (!match) return '';
+    const d = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + Number(days || 0)));
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
+  }
+
+  function computeSchedule({ nowMs = Date.now(), clockOffsetMs = 0, cutoffTimeStr = '23:00', serverSchedule = null } = {}) {
+    const effectiveCutoff = (serverSchedule && serverSchedule.cutoff_time) ? serverSchedule.cutoff_time : cutoffTimeStr;
+    const cutoff = parseCutoffTime(effectiveCutoff);
+    const parts = getMarketParts(nowMs, clockOffsetMs);
+    const isNightCutoff = parts.totalMins >= cutoff.totalMins || parts.hour < 5;
+    const nextDeliveryDate = addDaysToIsoDate(parts.dateStr, parts.totalMins >= cutoff.totalMins ? 2 : 1);
+
+    return {
+      marketTimezone: MARKET_TIMEZONE,
+      cutoffTime: cutoff.normalized,
+      marketDate: parts.dateStr,
+      yymmdd: parts.yymmdd,
+      marketHour: parts.hour,
+      marketMinute: parts.minute,
+      isNightCutoff,
+      nextDeliveryDate
+    };
+  }
+
+  function formatDeliveryDateLabel(isoDateStr, localeCode = 'ru-RU') {
+    const clean = String(isoDateStr || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+    try {
+      const anchor = new Date(`${clean}T00:00:00+07:00`);
+      return anchor.toLocaleDateString(localeCode, {
+        day: 'numeric',
+        month: 'long',
+        timeZone: MARKET_TIMEZONE
+      });
+    } catch (_) {
+      return new Date(`${clean}T00:00:00Z`).toLocaleDateString(localeCode, {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC'
+      });
+    }
+  }
+
+  return {
+    MARKET_TIMEZONE,
+    MARKET_OFFSET_MS,
+    parseCutoffTime,
+    getMarketParts,
+    addDaysToIsoDate,
+    computeSchedule,
+    formatDeliveryDateLabel
+  };
+})();
+
 if (typeof window !== 'undefined') {
   window.FreshMarketConfig = Object.freeze({
     SUPABASE_URL: 'https://qifazsptdgcskrchfocc.supabase.co',
@@ -794,6 +907,7 @@ if (typeof window !== 'undefined') {
   window.FreshMarketToast = FreshMarketToast;
   window.FreshMarketSkeletons = FreshMarketSkeletons;
   window.FreshMarketSessionStorage = FreshMarketSessionStorage;
+  window.FreshMarketMarketTime = FreshMarketMarketTime;
   window.sanitizeUrl = sanitizeUrl;
   window.escapeHtml = escapeHtml;
   window.generateUUID = generateUUID;
@@ -812,6 +926,7 @@ if (typeof module !== 'undefined' && module.exports) {
     FreshMarketToast,
     FreshMarketSkeletons,
     FreshMarketSessionStorage,
+    FreshMarketMarketTime,
     sanitizeUrl,
     escapeHtml,
     generateUUID,

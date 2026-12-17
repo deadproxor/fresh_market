@@ -361,10 +361,8 @@ class AdminAuth {
   }
 
   getMarketLocalTime() {
-    // UTC+7 (Asia/Phnom_Penh)
-    const now = new Date();
-    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-    return new Date(utcMs + (7 * 3600000));
+    // UTC+7 (Asia/Phnom_Penh) — returns adjusted UTC epoch Date (read via getUTC* methods only)
+    return new Date(Date.now() + (7 * 3600000));
   }
 
   isNightDeferredOrder(order, nowMs = Date.now()) {

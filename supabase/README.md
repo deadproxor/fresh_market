@@ -84,7 +84,11 @@ supabase/migrations/
 ├── 20261024000000_normalize_product_categories_to_slugs.sql # Нормализация категорий товаров в языконезависимые slug-и
 ├── 20261121000000_units_and_fix_create_order.sql # Колонка products.allowed_units, нормализация unit, исправление create_order() и восстановление order_items
 ├── 20261121010000_product_visibility.sql # Флаг видимости товара на витрине (products.is_visible)
-└── 20261121020000_fix_create_order_product_id_text.sql # Исправление сравнения products.id::text и типизации v_product (%ROWTYPE) в create_order()
+├── 20261121020000_fix_create_order_product_id_text.sql # Исправление сравнения products.id::text и типизации v_product (%ROWTYPE) в create_order()
+├── 20261201000000_audit_v5_security_and_consistency.sql # Безопасность RLS/create_order, 100% цены из БД, префикс RP-
+├── 20261201020000_geo_gate_settings.sql # Настройки Geo-Gate в service_settings + Realtime
+├── 20261202000000_rate_limit_60s.sql # Единый серверный и клиентский rate-limit 60 секунд в create_order()
+└── 20261203000000_unified_delivery_schedule.sql # Единое серверное правило дедлайна и даты доставки (get_delivery_schedule + create_order) в Asia/Phnom_Penh
 ```
 
 ### Применение миграций:

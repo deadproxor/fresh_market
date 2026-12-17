@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.106';
+const SHOP_VERSION = '1.5.107';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -47,11 +47,20 @@ function generateUUID() {
   });
 }
 
-function generateOrderNumber() {
-  const now = new Date();
-  const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-  const marketDate = new Date(utcMs + (7 * 3600000));
-  const dateStr = marketDate.toISOString().slice(2, 10).replace(/-/g, '');
+function generateOrderNumber(nowMs = Date.now(), clockOffsetMs = null) {
+  const effectiveOffset = clockOffsetMs !== null
+    ? clockOffsetMs
+    : ((typeof window !== 'undefined' && typeof window._freshMarketClockOffsetMs === 'number') ? window._freshMarketClockOffsetMs : 0);
+  let dateStr;
+  if (typeof window !== 'undefined' && window.FreshMarketMarketTime) {
+    dateStr = window.FreshMarketMarketTime.getMarketParts(nowMs, effectiveOffset).yymmdd;
+  } else {
+    const mkt = new Date(nowMs + effectiveOffset + (7 * 3600000));
+    const yy = String(mkt.getUTCFullYear()).slice(-2);
+    const mm = String(mkt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(mkt.getUTCDate()).padStart(2, '0');
+    dateStr = `${yy}${mm}${dd}`;
+  }
   const randomSuffix = Math.floor(100 + Math.random() * 900);
   const prefix = window.FreshMarketBrand?.current?.orderPrefix || 'RP';
   return `${prefix}-${dateStr}-${randomSuffix}`;
@@ -95,6 +104,9 @@ class ShopApp {
     this._pendingDeepLinkProductId = null;
     this._catalogRequested = false;
     this._serviceSettingsPromise = null;
+    this._serverSchedule = null;
+    this._serverScheduleFetchedAt = 0;
+    this._serverClockOffsetMs = 0;
     this._navHistoryReady = false;
     this._isRestoringHistory = false;
     this._useExitGuard = false;
@@ -384,54 +396,102 @@ class ShopApp {
     return (!isNaN(num) && num > 0) ? num : 4000;
   }
 
+  getMarketParts(nowMs = Date.now()) {
+    if (window.FreshMarketMarketTime && typeof window.FreshMarketMarketTime.getMarketParts === 'function') {
+      return window.FreshMarketMarketTime.getMarketParts(nowMs, this._serverClockOffsetMs);
+    }
+    const mkt = new Date(nowMs + (this._serverClockOffsetMs || 0) + (7 * 3600000));
+    const year = mkt.getUTCFullYear();
+    const month = mkt.getUTCMonth() + 1;
+    const day = mkt.getUTCDate();
+    const hour = mkt.getUTCHours();
+    const minute = mkt.getUTCMinutes();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    return {
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      totalMins: hour * 60 + minute,
+      dateStr: `${year}-${pad2(month)}-${pad2(day)}`,
+      yymmdd: `${String(year).slice(-2)}${pad2(month)}${pad2(day)}`
+    };
+  }
+
   getMarketLocalTime() {
-    // UTC+7 (Asia/Phnom_Penh)
-    const now = new Date();
-    const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-    return new Date(utcMs + (7 * 3600000));
+    // UTC+7 (Asia/Phnom_Penh) — returns adjusted UTC epoch Date (read via getUTC* methods only)
+    return new Date(Date.now() + (this._serverClockOffsetMs || 0) + (7 * 3600000));
   }
 
-  isNightCutoffActive() {
-    const marketNow = this.getMarketLocalTime();
-    const hour = marketNow.getHours();
-    const minute = marketNow.getMinutes();
-    let cutoffHour = 23;
-    let cutoffMinute = 0;
-    if (this.cutoffTimeStr && this.cutoffTimeStr.includes(':')) {
-      const parts = this.cutoffTimeStr.split(':');
-      cutoffHour = parseInt(parts[0], 10) || 23;
-      cutoffMinute = parseInt(parts[1], 10) || 0;
+  getDeliveryScheduleState(nowMs = Date.now()) {
+    if (window.FreshMarketMarketTime && typeof window.FreshMarketMarketTime.computeSchedule === 'function') {
+      return window.FreshMarketMarketTime.computeSchedule({
+        nowMs,
+        clockOffsetMs: this._serverClockOffsetMs,
+        cutoffTimeStr: this.cutoffTimeStr || '23:00',
+        serverSchedule: this._serverSchedule
+      });
     }
-    const currentMins = hour * 60 + minute;
+    const parts = this.getMarketParts(nowMs);
+    const cutoffStr = this.cutoffTimeStr || '23:00';
+    const [ch, cm] = cutoffStr.split(':').map((x) => parseInt(x, 10));
+    const cutoffHour = Number.isFinite(ch) ? ch : 23;
+    const cutoffMinute = Number.isFinite(cm) ? cm : 0;
     const cutoffMins = cutoffHour * 60 + cutoffMinute;
-    return currentMins >= cutoffMins || hour < 5;
+    const addDays = parts.totalMins >= cutoffMins ? 2 : 1;
+    const nextDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + addDays));
+    const pad2 = (n) => String(n).padStart(2, '0');
+    return {
+      marketDate: parts.dateStr,
+      isNightCutoff: parts.totalMins >= cutoffMins || parts.hour < 5,
+      nextDeliveryDate: `${nextDate.getUTCFullYear()}-${pad2(nextDate.getUTCMonth() + 1)}-${pad2(nextDate.getUTCDate())}`
+    };
   }
 
-  getNextAvailableDeliveryDate() {
-    const marketNow = this.getMarketLocalTime();
-    const hour = marketNow.getHours();
-    const minute = marketNow.getMinutes();
-    let cutoffHour = 23;
-    let cutoffMinute = 0;
-    if (this.cutoffTimeStr && this.cutoffTimeStr.includes(':')) {
-      const parts = this.cutoffTimeStr.split(':');
-      cutoffHour = parseInt(parts[0], 10) || 23;
-      cutoffMinute = parseInt(parts[1], 10) || 0;
-    }
-    const currentMins = hour * 60 + minute;
-    const cutoffMins = cutoffHour * 60 + cutoffMinute;
-    const deliveryDate = new Date(marketNow);
+  isNightCutoffActive(nowMs = Date.now()) {
+    return this.getDeliveryScheduleState(nowMs).isNightCutoff;
+  }
 
-    // Если текущее время наступило после дедлайна (напр. >= 23:00) -> перенос на +2 дня
-    // С 00:00 до 04:59 -> перенос на +1 день
-    // До дедлайна (с 05:00) -> заказ на завтра (+1 день)
-    if (currentMins >= cutoffMins) {
-      deliveryDate.setDate(deliveryDate.getDate() + 2);
-    } else {
-      deliveryDate.setDate(deliveryDate.getDate() + 1);
-    }
+  getNextAvailableDeliveryDate(nowMs = Date.now()) {
+    return this.getDeliveryScheduleState(nowMs).nextDeliveryDate;
+  }
 
-    return deliveryDate.toISOString().slice(0, 10);
+  formatDeliveryDateLabel(isoDateStr) {
+    const currentLang = window.i18n?.currentLang || 'ru';
+    const localeCode = currentLang === 'ua' ? 'uk-UA' : currentLang === 'km' ? 'km-KH' : currentLang === 'en' ? 'en-US' : currentLang === 'fr' ? 'fr-FR' : 'ru-RU';
+    if (window.FreshMarketMarketTime && typeof window.FreshMarketMarketTime.formatDeliveryDateLabel === 'function') {
+      return window.FreshMarketMarketTime.formatDeliveryDateLabel(isoDateStr, localeCode);
+    }
+    return new Date(`${isoDateStr}T00:00:00+07:00`).toLocaleDateString(localeCode, {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'Asia/Phnom_Penh'
+    });
+  }
+
+  async loadDeliverySchedule() {
+    if (!this.sb) return null;
+    try {
+      const { data, error } = await this.sb.rpc('get_delivery_schedule');
+      if (!error && data && typeof data === 'object' && data.next_delivery_date) {
+        const nowMs = Date.now();
+        this._serverSchedule = data;
+        this._serverScheduleFetchedAt = nowMs;
+        if (typeof data.server_now_ms === 'number' && Number.isFinite(data.server_now_ms)) {
+          this._serverClockOffsetMs = data.server_now_ms - nowMs;
+          window._freshMarketClockOffsetMs = this._serverClockOffsetMs;
+        }
+        if (data.cutoff_time) {
+          this.cutoffTimeStr = data.cutoff_time;
+        }
+        this.updateNightCutoffBanner();
+        return data;
+      }
+    } catch (err) {
+      console.debug(this.logPrefix, 'Could not fetch server delivery schedule:', err);
+    }
+    return null;
   }
 
   updateNightCutoffBanner() {
@@ -439,12 +499,7 @@ class ShopApp {
     if (!banner) return;
     if (this.isNightCutoffActive()) {
       const nextDate = this.getNextAvailableDeliveryDate();
-      const currentLang = window.i18n?.currentLang || 'ru';
-      const localeCode = currentLang === 'ua' ? 'uk-UA' : currentLang === 'km' ? 'km-KH' : currentLang === 'en' ? 'en-US' : currentLang === 'fr' ? 'fr-FR' : 'ru-RU';
-      const formattedDate = new Date(nextDate + 'T00:00:00').toLocaleDateString(
-        localeCode,
-        { day: 'numeric', month: 'long' }
-      );
+      const formattedDate = this.formatDeliveryDateLabel(nextDate);
       const titleEl = document.getElementById('cartNightCutoffTitle');
       const descEl = document.getElementById('cartNightCutoffDesc');
       if (titleEl) {
@@ -559,6 +614,9 @@ class ShopApp {
     }
     if (rules.cutoff_time) {
       this.cutoffTimeStr = rules.cutoff_time;
+      if (this._serverSchedule) {
+        this._serverSchedule.cutoff_time = rules.cutoff_time;
+      }
     }
     if (rules.delivery_window) {
       this.deliveryWindow = rules.delivery_window;
@@ -745,6 +803,7 @@ class ShopApp {
         // 2. Deterministic auth bootstrap: exchange OAuth callback first, else restore session
         this.bootstrapAuthSession();
         this._serviceSettingsPromise = this.loadServiceSettings();
+        this.loadDeliverySchedule();
         this.setupRealtimeServiceSettingsSync();
       } catch (err) {
         console.warn(this.logPrefix, 'Supabase client init error:', err);
@@ -1580,6 +1639,11 @@ class ShopApp {
           this.loadOrders(true);
         }
       }
+      if (this.sb && navigator.onLine && (Date.now() - (this._serverScheduleFetchedAt || 0) > 60000)) {
+        this.loadDeliverySchedule();
+      } else {
+        this.updateNightCutoffBanner();
+      }
     };
 
     document.addEventListener('visibilitychange', () => {
@@ -1774,6 +1838,7 @@ class ShopApp {
     window.addEventListener('online', () => {
       this.showToast(window.i18n ? window.i18n.t('toasts.network_restored') : '🟢 Сеть восстановлена: обновляем каталог...');
       this.loadServiceSettings();
+      this.loadDeliverySchedule();
       this.setupRealtimeServiceSettingsSync();
       if (this.currentUser) {
         this.setupRealtimeProfileSync();
@@ -2788,9 +2853,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.106', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.106', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.106', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.107', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.107', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.107', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -4935,12 +5000,7 @@ class ShopApp {
     // 2) Отменить и очистить корзину
     if (this.isNightCutoffActive() && !this.nightCutoffConfirmed) {
       const nextDate = this.getNextAvailableDeliveryDate();
-      const currentLang = window.i18n?.currentLang || 'ru';
-      const localeCode = currentLang === 'ua' ? 'uk-UA' : currentLang === 'km' ? 'km-KH' : currentLang === 'en' ? 'en-US' : currentLang === 'fr' ? 'fr-FR' : 'ru-RU';
-      const formattedDate = new Date(nextDate + 'T00:00:00').toLocaleDateString(
-        localeCode,
-        { day: 'numeric', month: 'long' }
-      );
+      const formattedDate = this.formatDeliveryDateLabel(nextDate);
 
       const title = window.i18n ? window.i18n.t('dialogs.night_cutoff_title') : 'Прием на утренний закуп закрыт';
       const desc = window.i18n
@@ -5634,8 +5694,7 @@ class ShopApp {
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     });
 
-    const marketNow = this.getMarketLocalTime();
-    const todayStr = marketNow.toISOString().slice(0, 10);
+    const todayStr = this.getMarketParts().dateStr;
 
     const filteredOrders = (orders || []).filter((order) => {
       const isTerminal = order.status === 'completed' || order.status === 'cancelled' || order.status === 'rejected';
