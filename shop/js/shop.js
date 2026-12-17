@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.105';
+const SHOP_VERSION = '1.5.106';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -85,6 +85,9 @@ class ShopApp {
     this.isHandlingOAuthCallback = false;
     this.enableFacebookLogin = false;
     this._syncAuthCartPromise = null;
+    this._authEpoch = 0;
+    this._isExplicitLogout = false;
+    this._pendingAuthPhone = '';
 
     this._geoGatePendingOnboarding = false;
     this._geoGatePendingView = null;
@@ -172,18 +175,94 @@ class ShopApp {
       : '[Riper Shop]';
   }
 
+  getUserOrdersStorageKey(userId = this.currentUser?.id) {
+    if (!userId) return null;
+    if (window.FreshMarketSessionStorage && typeof window.FreshMarketSessionStorage.getOrdersKey === 'function') {
+      return window.FreshMarketSessionStorage.getOrdersKey(userId);
+    }
+    return `freshmarket_my_orders_${userId}`;
+  }
+
+  getUserRecentAddressesKey(userId = this.currentUser?.id) {
+    if (!userId) return null;
+    if (window.FreshMarketSessionStorage && typeof window.FreshMarketSessionStorage.getRecentAddressesKey === 'function') {
+      return window.FreshMarketSessionStorage.getRecentAddressesKey(userId);
+    }
+    return `freshmarket_recent_addresses_${userId}`;
+  }
+
+  getUserLastOrderTsKey(userId = this.currentUser?.id) {
+    if (!userId) return null;
+    if (window.FreshMarketSessionStorage && typeof window.FreshMarketSessionStorage.getLastOrderTimestampKey === 'function') {
+      return window.FreshMarketSessionStorage.getLastOrderTimestampKey(userId);
+    }
+    return `freshmarket_last_order_ts_${userId}`;
+  }
+
+  sanitizeCachedProfile(profile) {
+    if (!profile || typeof profile !== 'object') return null;
+    return {
+      id: profile.id || null,
+      email: profile.email || '',
+      full_name: profile.full_name || '',
+      avatar_url: profile.avatar_url || '',
+      messenger: profile.messenger || 'telegram',
+      phone: profile.phone || '',
+      address: profile.address || '',
+      address_name: profile.address_name || '',
+      preferred_lang: profile.preferred_lang || '',
+      shop_layout: profile.shop_layout || '',
+      onboarding_completed: Boolean(profile.onboarding_completed),
+      default_replacement_policy: profile.default_replacement_policy || 'call_to_agree'
+    };
+  }
+
   initCachedUser() {
     try {
-      const rawAuth = localStorage.getItem('freshmarket_customer_auth');
-      if (rawAuth) {
-        const parsed = JSON.parse(rawAuth);
-        if (parsed && parsed.user) {
-          this.currentUser = parsed.user;
+      const sessionHelper = window.FreshMarketSessionStorage;
+      const authInfo = sessionHelper
+        ? sessionHelper.getAuthSessionInfo()
+        : (() => {
+            const rawAuth = localStorage.getItem('freshmarket_customer_auth');
+            const parsed = rawAuth ? JSON.parse(rawAuth) : null;
+            const user = parsed?.user || parsed?.currentSession?.user || null;
+            return { hasSession: Boolean(user?.id), userId: user?.id || null, user };
+          })();
+
+      if (!authInfo.hasSession || !authInfo.userId) {
+        if (sessionHelper) {
+          const prevOwner = sessionHelper.getSessionOwner();
+          sessionHelper.clearCustomerData({
+            removeAuth: false,
+            explicitLogout: false,
+            userId: prevOwner
+          });
         }
+        return;
       }
+
+      const prevOwner = sessionHelper ? sessionHelper.getSessionOwner() : null;
+      if (prevOwner && prevOwner !== authInfo.userId && sessionHelper) {
+        sessionHelper.clearCustomerData({
+          removeAuth: false,
+          explicitLogout: false,
+          userId: prevOwner
+        });
+      }
+
+      this.currentUser = authInfo.user;
+      if (sessionHelper) {
+        sessionHelper.setSessionOwner(authInfo.userId);
+      }
+
       const rawProfile = localStorage.getItem('freshmarket_user_profile');
       if (rawProfile) {
-        this.userProfile = JSON.parse(rawProfile);
+        const parsedProfile = JSON.parse(rawProfile);
+        if (parsedProfile && parsedProfile.id === authInfo.userId) {
+          this.userProfile = parsedProfile;
+        } else {
+          localStorage.removeItem('freshmarket_user_profile');
+        }
       }
     } catch (_) {}
   }
@@ -631,19 +710,30 @@ class ShopApp {
             return;
           }
 
-          this.currentUser = session?.user || null;
-          this.updateUserAvatar();
-          if (this.currentUser) {
-            this.setupRealtimeProfileSync();
-            this.setupRealtimeOrdersSync();
-            await this.loadUserProfileAndSyncCart();
+          if (session?.user) {
+            await this.applyAuthenticatedSession(session.user);
           } else {
-            this.teardownRealtimeProfileSync();
-            this.teardownRealtimeOrdersSync();
-            this.userProfile = null;
-            localStorage.removeItem('freshmarket_user_profile');
-            localStorage.removeItem('freshmarket_cart_synced_user');
-            this.updateUserAvatar();
+            const sessionHelper = window.FreshMarketSessionStorage;
+            const prevOwner = this.currentUser?.id || (sessionHelper ? sessionHelper.getSessionOwner() : null);
+            const hasStaleState = Boolean(
+              this.currentUser ||
+              this.userProfile ||
+              prevOwner ||
+              localStorage.getItem('freshmarket_user_profile') ||
+              localStorage.getItem('freshmarket_cart_synced_user')
+            );
+            if (hasStaleState) {
+              this.resetClientAccountState({
+                removeAuth: event === 'SIGNED_OUT',
+                explicitLogout: this._isExplicitLogout,
+                preservePendingSyncFor: this._isExplicitLogout ? null : prevOwner
+              });
+            } else {
+              this.teardownRealtimeProfileSync();
+              this.teardownRealtimeOrdersSync();
+              this.userProfile = null;
+              this.updateUserAvatar();
+            }
           }
           if (this.currentView === 'profile') {
             this.renderProfileView();
@@ -736,11 +826,7 @@ class ShopApp {
       }
 
       // 3. Apply authenticated session & sync profile
-      this.currentUser = authSession.user;
-      this.updateUserAvatar();
-      this.setupRealtimeProfileSync();
-      this.setupRealtimeOrdersSync();
-      await this.loadUserProfileAndSyncCart();
+      await this.applyAuthenticatedSession(authSession.user);
       this.switchView('profile');
 
       const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
@@ -773,34 +859,52 @@ class ShopApp {
     try {
       const { data: { session }, error } = await this.sb.auth.getSession();
       if (!error && session?.user) {
-        this.currentUser = session.user;
-        this.updateUserAvatar();
-        this.setupRealtimeProfileSync();
-        this.setupRealtimeOrdersSync();
-        await this.loadUserProfileAndSyncCart();
+        await this.applyAuthenticatedSession(session.user);
         if (this.currentView === 'profile') {
           this.renderProfileView();
         } else if (this.currentView === 'cart') {
           this.renderCartModalList();
         }
       } else if (!session && !this.isHandlingOAuthCallback) {
-        // If Supabase confirms no active session, clear guest cache
-        if (this.currentUser) {
-          this.teardownRealtimeProfileSync();
-          this.teardownRealtimeOrdersSync();
-          this.currentUser = null;
-          this.userProfile = null;
-          localStorage.removeItem('freshmarket_user_profile');
-          localStorage.removeItem('freshmarket_cart_synced_user');
-          this.updateUserAvatar();
-          if (this.currentView === 'profile') {
-            this.renderProfileView();
-          }
+        // If Supabase confirms no active session, clear active account state cleanly
+        const sessionHelper = window.FreshMarketSessionStorage;
+        const prevOwner = this.currentUser?.id || (sessionHelper ? sessionHelper.getSessionOwner() : null);
+        if (this.currentUser || this.userProfile || prevOwner) {
+          this.resetClientAccountState({
+            removeAuth: true,
+            explicitLogout: false,
+            preservePendingSyncFor: prevOwner
+          });
         }
       }
     } catch (err) {
       console.warn(this.logPrefix, 'Initial session check error:', err);
     }
+  }
+
+  async applyAuthenticatedSession(user) {
+    if (!user || !user.id) return;
+    const sessionHelper = window.FreshMarketSessionStorage;
+    const prevOwner = (sessionHelper && sessionHelper.getSessionOwner()) || (this.currentUser && this.currentUser.id) || null;
+    if (prevOwner && prevOwner !== user.id) {
+      this.resetClientAccountState({
+        removeAuth: false,
+        explicitLogout: false,
+        preservePendingSyncFor: prevOwner,
+        skipViewRefresh: true
+      });
+    }
+    if (!this.currentUser || this.currentUser.id !== user.id) {
+      this._authEpoch += 1;
+    }
+    this.currentUser = user;
+    if (sessionHelper) {
+      sessionHelper.setSessionOwner(user.id);
+    }
+    this.updateUserAvatar();
+    this.setupRealtimeProfileSync();
+    this.setupRealtimeOrdersSync();
+    await this.loadUserProfileAndSyncCart();
   }
 
   // ------------------------------------------------------------------------
@@ -811,13 +915,19 @@ class ShopApp {
     if (this._syncAuthCartPromise) return this._syncAuthCartPromise;
     this.isSyncingAuthCart = true;
 
+    const targetUserId = this.currentUser.id;
+    const startEpoch = this._authEpoch;
+    const isSameSession = () => Boolean(this.currentUser && this.currentUser.id === targetUserId && this._authEpoch === startEpoch);
+
     this._syncAuthCartPromise = (async () => {
       try {
       const { data: profile, error } = await this.sb
         .from('profiles')
         .select('*')
-        .eq('id', this.currentUser.id)
+        .eq('id', targetUserId)
         .maybeSingle();
+
+      if (!isSameSession()) return;
 
       if (error) {
         console.warn(this.logPrefix, 'Error fetching profile:', error);
@@ -826,21 +936,19 @@ class ShopApp {
       }
 
       const oauthIdentity = this.getActiveOAuthIdentity(this.currentUser);
-      const initialPhone = localStorage.getItem('freshmarket_customer_phone') || oauthIdentity.phone || '';
-      if (oauthIdentity.phone && !localStorage.getItem('freshmarket_customer_phone')) {
-        localStorage.setItem('freshmarket_customer_phone', oauthIdentity.phone);
-      }
+      const initialPhone = oauthIdentity.phone || this._pendingAuthPhone || '';
+      this._pendingAuthPhone = '';
 
       if (!profile) {
         const nowIso = new Date().toISOString();
         const newProfile = {
-          id: this.currentUser.id,
+          id: targetUserId,
           email: oauthIdentity.email || this.currentUser.email || '',
           full_name: oauthIdentity.fullName || '',
           avatar_url: oauthIdentity.avatarUrl || '',
-          messenger: localStorage.getItem('freshmarket_customer_messenger') || 'telegram',
+          messenger: 'telegram',
           phone: initialPhone,
-          address: localStorage.getItem('freshmarket_customer_address') || '',
+          address: '',
           preferred_lang: window.i18n?.currentLang || 'ru',
           onboarding_completed: localStorage.getItem('freshmarket_hide_onboarding') === 'true',
           shop_layout: this.shopLayout || 'grid-2',
@@ -850,9 +958,10 @@ class ShopApp {
           updated_at: nowIso
         };
         await this.sb.from('profiles').upsert(newProfile);
+        if (!isSameSession()) return;
         this.userProfile = newProfile;
-        localStorage.setItem('freshmarket_user_profile', JSON.stringify(newProfile));
-        localStorage.setItem('freshmarket_cart_synced_user', this.currentUser.id);
+        localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.sanitizeCachedProfile(newProfile)));
+        localStorage.setItem('freshmarket_cart_synced_user', targetUserId);
         this.updateUserAvatar();
         return;
       }
@@ -874,18 +983,12 @@ class ShopApp {
       if (Object.keys(profilePatch).length > 0) {
         this.updateProfileField(profilePatch);
       }
-      localStorage.setItem('freshmarket_user_profile', JSON.stringify(profile));
+      localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.sanitizeCachedProfile(profile)));
 
-      // 1. Sync contacts to localStorage
-      if (profile.messenger) {
-        localStorage.setItem('freshmarket_customer_messenger', profile.messenger);
-      }
-      if (profile.phone) {
-        localStorage.setItem('freshmarket_customer_phone', profile.phone);
-      }
-      if (profile.address) {
-        localStorage.setItem('freshmarket_customer_address', profile.address);
-      }
+      // Remove legacy unscoped contact/address keys if present
+      ['freshmarket_customer_messenger', 'freshmarket_customer_phone', 'freshmarket_customer_address', 'freshmarket_customer_address_name', 'freshmarket_default_address'].forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
 
       // 2. Cross-device Preferences Synchronization
       // A. Preferred Language
@@ -930,12 +1033,11 @@ class ShopApp {
         ? new Date(profile.cart_updated_at).getTime()
         : (profile.updated_at ? new Date(profile.updated_at).getTime() : 0);
 
-      const isFirstLoginOnDevice = lastSyncedUser !== this.currentUser.id;
+      const isFirstLoginOnDevice = lastSyncedUser !== targetUserId;
 
       if (isFirstLoginOnDevice) {
-        // === СЦЕНАРИЙ 1: Первичная авторизация гостя на этом устройстве ===
+        // Scenario 1: Initial login of guest on clean/unowned device
         if (localKeys.length > 0 && cloudKeys.length === 0) {
-          // Гость набрал товары до входа, в облаке пусто: сохраняем гостевую корзину в облако
           const now = Date.now();
           localStorage.setItem('freshmarket_cart', JSON.stringify(this.cart));
           localStorage.setItem('freshmarket_cart_updated_at', String(now));
@@ -944,7 +1046,6 @@ class ShopApp {
           if (this.currentView === 'cart') this.renderCartModalList();
           this.syncCartToCloud(true);
         } else if (localKeys.length > 0 && cloudKeys.length > 0) {
-          // И у гостя есть товары, и в облаке есть корзина: объединяем, чтобы не потерять добавленное до логина
           const mergedCart = { ...cloudCart, ...this.cart };
           this.cart = mergedCart;
           const now = Date.now();
@@ -955,7 +1056,6 @@ class ShopApp {
           if (this.currentView === 'cart') this.renderCartModalList();
           this.syncCartToCloud(true);
         } else if (localKeys.length === 0 && cloudKeys.length > 0) {
-          // Локальная корзина пуста: подгружаем облачную корзину
           this.cart = cloudCart;
           localStorage.setItem('freshmarket_cart', JSON.stringify(cloudCart));
           localStorage.setItem('freshmarket_cart_updated_at', String(cloudUpdatedAt || Date.now()));
@@ -963,15 +1063,14 @@ class ShopApp {
           this.renderProducts();
           if (this.currentView === 'cart') this.renderCartModalList();
         }
-        localStorage.setItem(syncedUserKey, this.currentUser.id);
+        localStorage.setItem(syncedUserKey, targetUserId);
       } else {
-        // === СЦЕНАРИЙ 2: Регулярная синхронизация уже авторизованного аккаунта (Cross-Device LWW) ===
+        // Scenario 2: Regular cross-device LWW cart sync for the same account
         const localCartStr = JSON.stringify(this.cart || {});
         const cloudCartStr = JSON.stringify(cloudCart);
 
         if (localCartStr !== cloudCartStr) {
           if (cloudUpdatedAt >= localUpdatedAt) {
-            // Облако новее или равно: применяем актуальное состояние из БД (удаление товаров или очистка после заказа)
             this.cart = cloudCart;
             localStorage.setItem('freshmarket_cart', cloudCartStr);
             localStorage.setItem('freshmarket_cart_updated_at', String(cloudUpdatedAt || Date.now()));
@@ -979,13 +1078,13 @@ class ShopApp {
             this.renderProducts();
             if (this.currentView === 'cart') this.renderCartModalList();
           } else {
-            // Локальные изменения новее: отправляем их в облако
             this.syncCartToCloud(true);
           }
         }
       }
 
-      localStorage.setItem(syncedUserKey, this.currentUser.id);
+      if (!isSameSession()) return;
+      localStorage.setItem(syncedUserKey, targetUserId);
       this.updateUserAvatar();
     } catch (err) {
       console.warn(this.logPrefix, 'Error syncing profile & cart:', err);
@@ -1005,18 +1104,21 @@ class ShopApp {
 
   async updateProfileField(fields) {
     if (!this.sb || !this.currentUser) return;
+    const targetUserId = this.currentUser.id;
+    const startEpoch = this._authEpoch;
     try {
       const { error } = await this.sb.from('profiles').update({
         ...fields,
         updated_at: new Date().toISOString()
-      }).eq('id', this.currentUser.id);
+      }).eq('id', targetUserId);
       if (error) {
         console.warn(this.logPrefix, 'Error updating profile fields:', error);
         return;
       }
-      if (this.userProfile) {
+      if (this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId) return;
+      if (this.userProfile && this.userProfile.id === targetUserId) {
         Object.assign(this.userProfile, fields);
-        localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.userProfile));
+        localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.sanitizeCachedProfile(this.userProfile)));
       }
     } catch (err) {
       console.warn(this.logPrefix, 'Error updating profile fields:', err);
@@ -1025,12 +1127,17 @@ class ShopApp {
 
   syncCartToCloud(immediate = false) {
     if (!this.sb || !this.currentUser) return;
+    const targetUserId = this.currentUser.id;
+    const startEpoch = this._authEpoch;
     if (this.cloudCartDebounceTimer) {
       clearTimeout(this.cloudCartDebounceTimer);
       this.cloudCartDebounceTimer = null;
     }
 
     const doSync = async () => {
+      if (!this.sb || !this.currentUser || this.currentUser.id !== targetUserId || this._authEpoch !== startEpoch) {
+        return;
+      }
       try {
         const cartPayload = (this.cart && typeof this.cart === 'object') ? this.cart : {};
         const nowIso = new Date().toISOString();
@@ -1044,18 +1151,21 @@ class ShopApp {
             cart_updated_at: nowIso,
             updated_at: nowIso
           })
-          .eq('id', this.currentUser.id);
+          .eq('id', targetUserId);
+
+        if (this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId) return;
 
         if (updateErr) {
           // 2. If update failed (e.g. profile row does not exist yet), try upsert
           const { error: upsertErr } = await this.sb
             .from('profiles')
             .upsert({
-              id: this.currentUser.id,
+              id: targetUserId,
               cart: cartPayload,
               cart_updated_at: nowIso,
               updated_at: nowIso
             }, { onConflict: 'id' });
+          if (this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId) return;
           if (upsertErr) {
             console.warn(this.logPrefix, 'Failed to sync cart to cloud:', upsertErr);
           } else {
@@ -1191,7 +1301,7 @@ class ShopApp {
       const orderNum = newRecord.order_number || 'RP-ЗАКАЗ';
       const newStatus = newRecord.status || 'pending';
 
-      if (Array.isArray(this.cachedUserOrders)) {
+      if (Array.isArray(this.cachedUserOrders) && this.currentUser?.id && newRecord.user_id === this.currentUser.id) {
         const idx = this.cachedUserOrders.findIndex(o => o.id === orderId);
         if (idx >= 0) {
           const oldStatus = this.cachedUserOrders[idx].status;
@@ -1200,7 +1310,10 @@ class ShopApp {
             ...newRecord
           };
           try {
-            localStorage.setItem('freshmarket_my_orders', JSON.stringify(this.cachedUserOrders.slice(0, 30)));
+            const ordersKey = this.getUserOrdersStorageKey(this.currentUser.id);
+            if (ordersKey) {
+              localStorage.setItem(ordersKey, JSON.stringify(this.cachedUserOrders.slice(0, 30)));
+            }
           } catch (_) {}
 
           if (oldStatus !== newStatus) {
@@ -1437,21 +1550,47 @@ class ShopApp {
       }
     });
 
-    // Cross-device / Cross-tab focus re-sync (Chrome <-> Safari)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.currentUser && this.sb) {
+    // Cross-device / Cross-tab focus & storage re-sync (Landing <-> Shop, multi-tab)
+    const verifyAndResyncActiveSession = () => {
+      if (!this.sb) return;
+      const sessionHelper = window.FreshMarketSessionStorage;
+      if (sessionHelper) {
+        const authInfo = sessionHelper.getAuthSessionInfo();
+        if (!authInfo.hasSession && (this.currentUser || this.userProfile)) {
+          this.resetClientAccountState({
+            removeAuth: false,
+            explicitLogout: true
+          });
+          return;
+        }
+        if (authInfo.hasSession && this.currentUser && authInfo.userId !== this.currentUser.id) {
+          this.resetClientAccountState({
+            removeAuth: false,
+            explicitLogout: false,
+            preservePendingSyncFor: this.currentUser.id,
+            skipViewRefresh: true
+          });
+          this.checkInitialSession();
+          return;
+        }
+      }
+      if (this.currentUser) {
         this.loadUserProfileAndSyncCart();
         if (this.currentView === 'orders') {
           this.loadOrders(true);
         }
       }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        verifyAndResyncActiveSession();
+      }
     });
-    window.addEventListener('focus', () => {
-      if (this.currentUser && this.sb) {
-        this.loadUserProfileAndSyncCart();
-        if (this.currentView === 'orders') {
-          this.loadOrders(true);
-        }
+    window.addEventListener('focus', verifyAndResyncActiveSession);
+    window.addEventListener('storage', (e) => {
+      if (!e || e.key === 'freshmarket_customer_auth' || e.key === 'freshmarket_session_owner') {
+        verifyAndResyncActiveSession();
       }
     });
 
@@ -2649,9 +2788,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.105', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.105', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.105', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.106', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.106', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.106', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -3881,20 +4020,20 @@ class ShopApp {
     const defaultCustomer = window.i18n ? window.i18n.t('common.customer') : 'Покупатель';
     let name = defaultCustomer;
     let email = '';
-    let messenger = localStorage.getItem('freshmarket_customer_messenger') || 'telegram';
-    let phone = localStorage.getItem('freshmarket_customer_phone') || '';
-    let address = (this.userProfile && this.userProfile.address) || localStorage.getItem('freshmarket_default_address') || localStorage.getItem('freshmarket_customer_address') || '';
-    let addressName = (this.userProfile && this.userProfile.address_name) || localStorage.getItem('freshmarket_customer_address_name') || '';
+    let messenger = 'telegram';
+    let phone = '';
+    let address = '';
+    let addressName = '';
 
     if (this.currentUser) {
       name = this.currentUser.user_metadata?.full_name || this.currentUser.user_metadata?.name || this.currentUser.email || defaultCustomer;
       email = this.currentUser.email || '';
-      if (!phone && this.currentUser.phone) {
+      if (this.currentUser.phone) {
         phone = this.currentUser.phone;
       }
     }
 
-    if (this.userProfile) {
+    if (this.userProfile && (!this.currentUser || this.userProfile.id === this.currentUser.id)) {
       if (this.userProfile.full_name) name = this.userProfile.full_name;
       if (this.userProfile.phone) phone = this.userProfile.phone;
       if (this.userProfile.messenger) messenger = this.userProfile.messenger;
@@ -4653,12 +4792,14 @@ class ShopApp {
   }
 
   saveRecentDeliveryAddress(address, coords = null, name = '') {
-    if (!address || typeof address !== 'string') return;
+    if (!address || typeof address !== 'string' || !this.currentUser?.id) return;
     const cleanAddr = address.trim();
     if (!cleanAddr) return;
+    const recentKey = this.getUserRecentAddressesKey(this.currentUser.id);
+    if (!recentKey) return;
 
     try {
-      let recents = JSON.parse(localStorage.getItem('freshmarket_recent_addresses') || '[]');
+      let recents = JSON.parse(localStorage.getItem(recentKey) || '[]');
       if (!Array.isArray(recents)) recents = [];
 
       const extracted = coords || (typeof extractCoordsFromText === 'function' ? extractCoordsFromText(cleanAddr) : null);
@@ -4676,7 +4817,7 @@ class ShopApp {
       });
 
       recents = recents.slice(0, 3);
-      localStorage.setItem('freshmarket_recent_addresses', JSON.stringify(recents));
+      localStorage.setItem(recentKey, JSON.stringify(recents));
     } catch (_) {}
   }
 
@@ -4685,16 +4826,23 @@ class ShopApp {
     const list = document.getElementById('recentLocationsList');
     if (!container || !list) return;
 
+    if (!this.currentUser?.id) {
+      container.style.display = 'none';
+      list.innerHTML = '';
+      return;
+    }
+
     try {
-      let recents = JSON.parse(localStorage.getItem('freshmarket_recent_addresses') || '[]');
+      const recentKey = this.getUserRecentAddressesKey(this.currentUser.id);
+      let recents = recentKey ? JSON.parse(localStorage.getItem(recentKey) || '[]') : [];
       if (!Array.isArray(recents)) recents = [];
 
-      const savedAddr = localStorage.getItem('freshmarket_customer_address') || this.userProfile?.default_delivery_address;
-      const savedName = localStorage.getItem('freshmarket_customer_address_name') || '';
-      if (recents.length === 0 && savedAddr && savedAddr.trim()) {
+      const savedAddr = this.userProfile?.address || this.userProfile?.default_delivery_address || '';
+      const savedName = this.userProfile?.address_name || '';
+      if (recents.length === 0 && savedAddr && savedAddr.trim() && recentKey) {
         const extracted = typeof extractCoordsFromText === 'function' ? extractCoordsFromText(savedAddr) : null;
         recents = [{ name: savedName, address: savedAddr.trim(), lat: extracted?.lat || null, lng: extracted?.lng || null }];
-        localStorage.setItem('freshmarket_recent_addresses', JSON.stringify(recents));
+        localStorage.setItem(recentKey, JSON.stringify(recents));
       }
 
       if (recents.length === 0) {
@@ -4888,8 +5036,9 @@ class ShopApp {
       return;
     }
 
-    // Client Pre-Validation: Rate Limit check (60 seconds) from local timestamp
-    const lastOrderTime = parseInt(localStorage.getItem('freshmarket_last_order_timestamp') || '0', 10);
+    // Client Pre-Validation: Rate Limit check (60 seconds) from per-user timestamp
+    const lastOrderTsKey = this.getUserLastOrderTsKey();
+    const lastOrderTime = lastOrderTsKey ? parseInt(localStorage.getItem(lastOrderTsKey) || '0', 10) : 0;
     const now = Date.now();
     if (lastOrderTime && (now - lastOrderTime) < 60000) {
       const friendly = this.getFriendlyErrorMessage({ message: 'Rate limit exceeded: please wait 60 seconds between orders' });
@@ -4968,13 +5117,16 @@ class ShopApp {
     }
     this._confirmedClarifyOutside = false;
 
-    // Save order address in recents (does not overwrite profile default if already set)
+    // Save order address in per-user recents (does not overwrite profile default if already set)
     const effectiveSavedName = customAddrName || (window.i18n ? window.i18n.t('cart.preset_home') : 'Дом');
     this.saveRecentDeliveryAddress(rawDeliveryAddress, pinCoords ? { lat: pinCoords.lat, lng: pinCoords.lng } : null, effectiveSavedName);
-    localStorage.setItem('freshmarket_customer_address_name', effectiveSavedName);
-    if (!localStorage.getItem('freshmarket_default_address') && !this.userProfile?.address) {
-      localStorage.setItem('freshmarket_default_address', rawDeliveryAddress);
-      localStorage.setItem('freshmarket_customer_address', rawDeliveryAddress);
+    if (this.userProfile && this.currentUser && this.userProfile.id === this.currentUser.id && !this.userProfile.address) {
+      this.userProfile.address = rawDeliveryAddress;
+      this.userProfile.address_name = effectiveSavedName;
+      try {
+        localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.sanitizeCachedProfile(this.userProfile)));
+      } catch (_) {}
+      this.updateProfileField({ address: rawDeliveryAddress });
     }
 
     // Determine delivery zone & fee automatically
@@ -5118,7 +5270,8 @@ class ShopApp {
 
         if (!rpcErr && rpcData?.success) {
           supabaseSuccess = true;
-          localStorage.setItem('freshmarket_last_order_timestamp', String(Date.now()));
+          const tsKey = this.getUserLastOrderTsKey(orderPayload.user_id);
+          if (tsKey) localStorage.setItem(tsKey, String(Date.now()));
           if (rpcData.order_id) {
             orderPayload.id = rpcData.order_id;
           }
@@ -5188,7 +5341,8 @@ class ShopApp {
     });
 
     if (!supabaseSuccess) {
-      localStorage.setItem('freshmarket_last_order_timestamp', String(Date.now()));
+      const tsKey = this.getUserLastOrderTsKey(orderPayload.user_id);
+      if (tsKey) localStorage.setItem(tsKey, String(Date.now()));
     }
 
     // Clear cart & refresh catalog cards
@@ -5219,11 +5373,15 @@ class ShopApp {
   }
 
   saveOrderLocally(order) {
-    if (!this.isUserAuthenticated()) return;
+    if (!this.isUserAuthenticated() || !this.currentUser?.id || !order || order.user_id !== this.currentUser.id) return;
+    const ordersKey = this.getUserOrdersStorageKey(this.currentUser.id);
+    if (!ordersKey) return;
     try {
-      const saved = JSON.parse(localStorage.getItem('freshmarket_my_orders') || '[]');
-      saved.unshift(order);
-      localStorage.setItem('freshmarket_my_orders', JSON.stringify(saved.slice(0, 30)));
+      const saved = JSON.parse(localStorage.getItem(ordersKey) || '[]');
+      const list = Array.isArray(saved) ? saved.filter((o) => o && o.user_id === this.currentUser.id) : [];
+      list.unshift(order);
+      localStorage.setItem(ordersKey, JSON.stringify(list.slice(0, 30)));
+      localStorage.removeItem('freshmarket_my_orders');
     } catch (err) {
       console.warn('Local order save error:', err);
     }
@@ -5267,22 +5425,33 @@ class ShopApp {
       }
     }
 
+    const targetUserId = this.currentUser?.id;
+    const startEpoch = this._authEpoch;
+    const ordersKey = this.getUserOrdersStorageKey(targetUserId);
+
     // 1. Sync any locally pending orders first if online and authenticated
-    if (this.sb && this.currentUser) {
+    if (this.sb && targetUserId) {
       await this.syncPendingOrders();
+    }
+    if (!this.currentUser || this.currentUser.id !== targetUserId || this._authEpoch !== startEpoch) {
+      return;
     }
 
     let orders = [];
     let fetchedFromServer = false;
 
     // 2. Fetch authenticated user's orders from Supabase (DB is always the source of truth)
-    if (this.sb && this.currentUser) {
+    if (this.sb && targetUserId) {
       try {
         const { data, error } = await this.sb
           .from('orders')
           .select('*, order_items(*, products(id, name_ru, name_en, name_kh, name_ua, name_fr, img_url, category, form, price, unit))')
-          .eq('user_id', this.currentUser.id)
+          .eq('user_id', targetUserId)
           .order('created_at', { ascending: false });
+
+        if (!this.currentUser || this.currentUser.id !== targetUserId || this._authEpoch !== startEpoch) {
+          return;
+        }
 
         if (!error && Array.isArray(data)) {
           fetchedFromServer = true;
@@ -5291,54 +5460,81 @@ class ShopApp {
             items: o.order_items || [],
             sync_status: 'synced'
           }));
-          localStorage.setItem('freshmarket_my_orders', JSON.stringify(orders.slice(0, 30)));
+          if (ordersKey) {
+            localStorage.setItem(ordersKey, JSON.stringify(orders.slice(0, 30)));
+          }
+          localStorage.removeItem('freshmarket_my_orders');
         }
       } catch (err) {
         console.warn('Supabase fetch orders error:', err);
       }
     }
 
-    // 3. Offline fallback ONLY if server fetch failed
-    if (!fetchedFromServer && this.currentUser) {
-      orders = JSON.parse(localStorage.getItem('freshmarket_my_orders') || '[]')
-        .filter((o) => o.user_id === this.currentUser.id);
+    if (!this.currentUser || this.currentUser.id !== targetUserId || this._authEpoch !== startEpoch) {
+      return;
+    }
+
+    // 3. Offline fallback ONLY if server fetch failed, strictly scoped to active user
+    if (!fetchedFromServer && targetUserId && ordersKey) {
+      orders = JSON.parse(localStorage.getItem(ordersKey) || '[]')
+        .filter((o) => o && o.user_id === targetUserId);
     }
 
     this.renderOrdersList(orders);
   }
 
   async syncPendingOrders() {
-    if (!this.sb || !this.currentUser) return;
-    try {
-      const localOrders = JSON.parse(localStorage.getItem('freshmarket_my_orders') || '[]');
-      let hasUpdates = false;
+    if (!this.sb || !this.currentUser?.id) return;
+    const targetUserId = this.currentUser.id;
+    const startEpoch = this._authEpoch;
+    const ordersKey = this.getUserOrdersStorageKey(targetUserId);
+    if (!ordersKey) return;
 
-      // Восстанавливаем заказы, которые могли быть ошибочно помечены 'rejected' из-за лимитов
+    try {
+      // Confirm active Supabase auth session belongs to targetUserId before sending any local queue item
+      const { data: sessionData, error: sessionErr } = await this.sb.auth.getSession();
+      const verifiedUserId = sessionData?.session?.user?.id || null;
+      if (sessionErr || !verifiedUserId || verifiedUserId !== targetUserId || this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId) {
+        return;
+      }
+
+      // Discard legacy unscoped queue key to prevent cross-account replay
+      localStorage.removeItem('freshmarket_my_orders');
+
+      const rawList = JSON.parse(localStorage.getItem(ordersKey) || '[]');
+      const localOrders = Array.isArray(rawList)
+        ? rawList.filter((o) => o && o.user_id === targetUserId)
+        : [];
+      let hasUpdates = Array.isArray(rawList) && localOrders.length !== rawList.length;
+
+      // Restore temporarily throttled orders belonging exclusively to targetUserId
       localOrders.forEach(o => {
-        if (o.sync_status === 'rejected' && o.sync_error && /limit|reached|wait|exceeded|P0001/i.test(o.sync_error)) {
+        if (o.user_id === targetUserId && o.sync_status === 'rejected' && o.sync_error && /limit|reached|wait|exceeded|P0001/i.test(o.sync_error)) {
           o.sync_status = 'pending_sync';
           hasUpdates = true;
         }
       });
 
-      const pendingOrders = localOrders.filter(o => o.sync_status === 'pending_sync');
+      const pendingOrders = localOrders.filter(o => o.sync_status === 'pending_sync' && o.user_id === targetUserId);
       if (pendingOrders.length === 0) {
         if (hasUpdates) {
-          localStorage.setItem('freshmarket_my_orders', JSON.stringify(localOrders));
+          localStorage.setItem(ordersKey, JSON.stringify(localOrders));
         }
         return;
       }
 
-      // Если предыдущая попытка синхронизации вернула ограничение частоты и 60 секунд ещё не прошли — ждём
-      const lastOrderTime = parseInt(localStorage.getItem('freshmarket_last_order_timestamp') || '0', 10);
+      const tsKey = this.getUserLastOrderTsKey(targetUserId);
+      const lastOrderTime = tsKey ? parseInt(localStorage.getItem(tsKey) || '0', 10) : 0;
       const now = Date.now();
       if (lastOrderTime && (now - lastOrderTime) < 60000 && pendingOrders.some(o => o.sync_error && /rate limit/i.test(o.sync_error))) {
         return;
       }
 
       for (const order of pendingOrders) {
-        const { items, sync_status, sync_error, ...orderPayload } = order;
-        orderPayload.user_id = this.currentUser.id;
+        if (this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId || order.user_id !== targetUserId) {
+          return;
+        }
+        const { items, sync_status, sync_error } = order;
 
         const sanitizedItems = (items || []).map(it => {
           const numMatch = String(it.quantity || it.requested_qty || '').match(/^([\d.]+)/);
@@ -5352,7 +5548,7 @@ class ShopApp {
 
         let synced = false;
         try {
-          // Вызов атомарной RPC create_order с проверкой идемпотентности по order.id
+          // Call atomic idempotent RPC create_order without reassigning ownership on client
           const { data: rpcData, error: rpcErr } = await this.sb.rpc('create_order', {
             p_order_id: order.id,
             p_customer_name: order.customer_name,
@@ -5368,9 +5564,13 @@ class ShopApp {
             p_delivery_lng: order.delivery_lng || null
           });
 
+          if (this._authEpoch !== startEpoch || this.currentUser?.id !== targetUserId) {
+            return;
+          }
+
           if (!rpcErr && rpcData?.success) {
             synced = true;
-            localStorage.setItem('freshmarket_last_order_timestamp', String(Date.now()));
+            if (tsKey) localStorage.setItem(tsKey, String(Date.now()));
             if (rpcData.order_number) {
               order.order_number = rpcData.order_number;
             }
@@ -5390,12 +5590,10 @@ class ShopApp {
             order.sync_error = rpcErr?.message || 'RPC create_order failed';
             const isLimit = /limit|reached|wait|exceeded/i.test(rpcErr?.message || '') || rpcErr?.code === 'P0001';
             if (isLimit) {
-              // Временное ограничение (Rate limit 2 мин или 5 active pending заявок):
-              // НЕ бракуем заказ (он остается в 'pending_sync' для последующей синхронизации)
-              localStorage.setItem('freshmarket_last_order_timestamp', String(Date.now()));
+              if (tsKey) localStorage.setItem(tsKey, String(Date.now()));
               hasUpdates = true;
               console.debug(this.logPrefix, 'Sync throttled by server limits:', rpcErr?.message);
-              break; // Прерываем синхронизацию следующих заказов до окончания лимита
+              break;
             } else {
               console.debug(this.logPrefix, 'Resync RPC info:', rpcErr);
             }
@@ -5410,8 +5608,8 @@ class ShopApp {
           hasUpdates = true;
         }
       }
-      if (hasUpdates) {
-        localStorage.setItem('freshmarket_my_orders', JSON.stringify(localOrders));
+      if (hasUpdates && this._authEpoch === startEpoch && this.currentUser?.id === targetUserId) {
+        localStorage.setItem(ordersKey, JSON.stringify(localOrders));
       }
     } catch (e) {
       console.debug('Sync pending orders info:', e);
@@ -5695,7 +5893,10 @@ class ShopApp {
             updated_at: new Date().toISOString()
           };
           try {
-            localStorage.setItem('freshmarket_my_orders', JSON.stringify(this.cachedUserOrders.slice(0, 30)));
+            const ordersKey = this.getUserOrdersStorageKey(this.currentUser?.id);
+            if (ordersKey) {
+              localStorage.setItem(ordersKey, JSON.stringify(this.cachedUserOrders.slice(0, 30)));
+            }
           } catch (e) {
             console.debug('Failed to update local orders cache:', e);
           }
@@ -5910,10 +6111,11 @@ class ShopApp {
       }
     };
 
-    let currentMessenger = localStorage.getItem('freshmarket_customer_messenger') || 'telegram';
-    let phone = localStorage.getItem('freshmarket_customer_phone') || (this.currentUser?.phone || '');
-    let address = (this.userProfile && this.userProfile.address) || localStorage.getItem('freshmarket_default_address') || localStorage.getItem('freshmarket_customer_address') || '';
-    let addressName = (this.userProfile && this.userProfile.address_name) || localStorage.getItem('freshmarket_customer_address_name') || '';
+    const profileOwned = Boolean(this.userProfile && (!this.currentUser || this.userProfile.id === this.currentUser.id));
+    let currentMessenger = (profileOwned && this.userProfile.messenger) || 'telegram';
+    let phone = (profileOwned && this.userProfile.phone) || (this.currentUser?.phone || '');
+    let address = (profileOwned && this.userProfile.address) || '';
+    let addressName = (profileOwned && this.userProfile.address_name) || '';
 
     if (!addressName && address && address.includes(': ')) {
       const match = address.match(/^([^:(]+):\s+(.+)$/);
@@ -6373,12 +6575,7 @@ class ShopApp {
       if (!pAddressName && pAddress) {
         pAddressName = window.i18n ? window.i18n.t('cart.preset_home') : 'Дом';
       }
-      localStorage.setItem('freshmarket_customer_messenger', currentMessenger);
-      localStorage.setItem('freshmarket_customer_phone', pPhone);
-      localStorage.setItem('freshmarket_customer_address_name', pAddressName);
       if (pAddress) {
-        localStorage.setItem('freshmarket_default_address', pAddress);
-        localStorage.setItem('freshmarket_customer_address', pAddress);
         const pinCoords = this.profileCustomerMarker ? this.profileCustomerMarker.getLatLng() : null;
         this.saveRecentDeliveryAddress(pAddress, pinCoords ? { lat: pinCoords.lat, lng: pinCoords.lng } : null, pAddressName);
 
@@ -6400,17 +6597,24 @@ class ShopApp {
       }
 
       if (this.sb && this.currentUser) {
+        const targetUserId = this.currentUser.id;
+        const startEpoch = this._authEpoch;
         try {
           await this.sb.from('profiles').update({
             phone: pPhone,
             address: pAddress,
             messenger: currentMessenger,
             updated_at: new Date().toISOString()
-          }).eq('id', this.currentUser.id);
-          if (this.userProfile) {
+          }).eq('id', targetUserId);
+          if (this._authEpoch === startEpoch && this.currentUser?.id === targetUserId) {
+            if (!this.userProfile || this.userProfile.id !== targetUserId) {
+              this.userProfile = { id: targetUserId };
+            }
             this.userProfile.phone = pPhone;
             this.userProfile.address = pAddress;
+            this.userProfile.address_name = pAddressName;
             this.userProfile.messenger = currentMessenger;
+            localStorage.setItem('freshmarket_user_profile', JSON.stringify(this.sanitizeCachedProfile(this.userProfile)));
           }
         } catch (err) {
           console.warn(this.logPrefix, 'Error saving profile to Supabase:', err);
@@ -6644,16 +6848,12 @@ class ShopApp {
           throw authErr;
         }
 
-        if (parsed.normalizedPhone && !localStorage.getItem('freshmarket_customer_phone')) {
-          localStorage.setItem('freshmarket_customer_phone', parsed.normalizedPhone);
+        if (parsed.normalizedPhone) {
+          this._pendingAuthPhone = parsed.normalizedPhone;
         }
 
         if (authData?.session?.user) {
-          this.currentUser = authData.session.user;
-          this.updateUserAvatar();
-          this.setupRealtimeProfileSync();
-          this.setupRealtimeOrdersSync();
-          await this.loadUserProfileAndSyncCart();
+          await this.applyAuthenticatedSession(authData.session.user);
           this.renderProfileView();
           const welcomeBase = this.t('toasts.auth_success', '👋 Добро пожаловать!');
           this.showToast(welcomeBase);
@@ -6730,11 +6930,7 @@ class ShopApp {
         });
         if (error) throw error;
         if (data?.session?.user) {
-          this.currentUser = data.session.user;
-          this.updateUserAvatar();
-          this.setupRealtimeProfileSync();
-          this.setupRealtimeOrdersSync();
-          await this.loadUserProfileAndSyncCart();
+          await this.applyAuthenticatedSession(data.session.user);
           this.renderProfileView();
           this.showToast(this.t('toasts.auth_success', '👋 Добро пожаловать!'));
         }
@@ -6749,44 +6945,51 @@ class ShopApp {
     }
   }
 
-  async handleCustomerLogout() {
-    // 0. Immediately tear down active Realtime subscriptions (even if signOut fails offline)
+  resetClientAccountState({ removeAuth = false, explicitLogout = false, preservePendingSyncFor = null, skipViewRefresh = false } = {}) {
+    // 0. Tear down active Realtime subscriptions & invalidate in-flight async syncs
+    this._authEpoch += 1;
     this.teardownRealtimeProfileSync();
     this.teardownRealtimeOrdersSync();
 
-    // 1. Sign out from Supabase Auth
-    if (this.sb) {
-      try {
-        await this.sb.auth.signOut();
-      } catch (err) {
-        console.warn(this.logPrefix, 'SignOut error:', err);
-      }
+    // 1. Unified clear via FreshMarketSessionStorage
+    const ownerForCleanup = preservePendingSyncFor || this.currentUser?.id || window.FreshMarketSessionStorage?.getSessionOwner() || null;
+    if (window.FreshMarketSessionStorage && typeof window.FreshMarketSessionStorage.clearCustomerData === 'function') {
+      window.FreshMarketSessionStorage.clearCustomerData({
+        removeAuth,
+        explicitLogout,
+        userId: ownerForCleanup
+      });
+    } else {
+      const fallbackKeys = [
+        'freshmarket_user_profile',
+        'freshmarket_cart_synced_user',
+        'freshmarket_session_owner',
+        'freshmarket_customer_phone',
+        'freshmarket_customer_messenger',
+        'freshmarket_customer_address',
+        'freshmarket_customer_address_name',
+        'freshmarket_default_address',
+        'freshmarket_recent_addresses',
+        'freshmarket_my_orders',
+        'freshmarket_cart',
+        'freshmarket_cart_updated_at',
+        'freshmarket_replacement_policy',
+        'freshmarket_last_order_timestamp',
+        'freshmarket_last_oauth_provider',
+        'freshmarket_pending_sync_orders'
+      ];
+      if (removeAuth) fallbackKeys.push('freshmarket_customer_auth');
+      fallbackKeys.forEach((k) => {
+        try { localStorage.removeItem(k); } catch (_) {}
+      });
     }
 
-    // 2. Clear all customer personal data, session tokens and order history from localStorage
-    const customerKeysToRemove = [
-      'freshmarket_customer_auth',
-      'freshmarket_last_oauth_provider',
-      'freshmarket_user_profile',
-      'freshmarket_cart_synced_user',
-      'freshmarket_customer_phone',
-      'freshmarket_customer_messenger',
-      'freshmarket_customer_address',
-      'freshmarket_customer_address_name',
-      'freshmarket_default_address',
-      'freshmarket_recent_addresses',
-      'freshmarket_my_orders',
-      'freshmarket_cart',
-      'freshmarket_cart_updated_at',
-      'freshmarket_pending_sync_orders',
-      'freshmarket_last_order_timestamp'
-    ];
-    customerKeysToRemove.forEach((k) => localStorage.removeItem(k));
-
-    // 3. Reset in-memory application state
+    // 2. Reset in-memory application state
     this.currentUser = null;
     this.userProfile = null;
     this.cart = {};
+    this.cachedUserOrders = [];
+    this._pendingAuthPhone = '';
     this.deliveryDistanceKm = 0;
     this.deliveryFee = 0;
     this.currentDeliveryZone = null;
@@ -6795,7 +6998,7 @@ class ShopApp {
     this._lastCheckoutCoordsKey = null;
     this._lastProfileCoordsKey = null;
 
-    // 4. Reset Profile Map & Leaflet Markers
+    // 3. Reset Profile Map & Leaflet Markers
     if (this.profileMap) {
       try { this.profileMap.remove(); } catch (_) {}
       this.profileMap = null;
@@ -6821,7 +7024,7 @@ class ShopApp {
       } catch (_) {}
     }
 
-    // 5. Reset inputs in Cart and Profile DOM (matches actual shop.html IDs)
+    // 4. Reset inputs in Cart and Profile DOM
     const inputIdsToClear = [
       'deliveryAddress',
       'deliveryAddressName',
@@ -6835,7 +7038,7 @@ class ShopApp {
       if (el) el.value = '';
     });
 
-    // 6. Reset UI components
+    // 5. Reset UI components
     this.syncCartAddressPresetPills('');
     this.currentDeliveryZone = null;
     this.currentDeliveryFee = null;
@@ -6846,22 +7049,46 @@ class ShopApp {
     const recentList = document.getElementById('recentLocationsList');
     if (recentList) recentList.innerHTML = '';
 
-    // 7. Update Cart, Orders and Header UI
     this.updateCartUi();
     this.renderProducts();
     this.updateHeaderUi();
+
+    if (skipViewRefresh) return;
 
     if (this.currentView === 'orders') {
       this.switchView('catalog');
     } else if (this.currentView === 'cart') {
       this.renderCartModalList();
-    } else if (this.currentView === 'profile') {
-      this.renderProfileView();
     } else {
       this.renderProfileView();
     }
+  }
 
-    this.showToast(window.i18n ? window.i18n.t('toasts.logged_out') : 'Вы вышли из профиля');
+  async handleCustomerLogout() {
+    const logoutUserId = this.currentUser?.id || window.FreshMarketSessionStorage?.getSessionOwner() || null;
+    this._isExplicitLogout = true;
+    try {
+      this.teardownRealtimeProfileSync();
+      this.teardownRealtimeOrdersSync();
+
+      if (this.sb) {
+        try {
+          await this.sb.auth.signOut();
+        } catch (err) {
+          console.warn(this.logPrefix, 'SignOut error:', err);
+        }
+      }
+
+      this.resetClientAccountState({
+        removeAuth: true,
+        explicitLogout: true,
+        preservePendingSyncFor: logoutUserId
+      });
+
+      this.showToast(window.i18n ? window.i18n.t('toasts.logged_out') : 'Вы вышли из профиля');
+    } finally {
+      this._isExplicitLogout = false;
+    }
   }
 
   initProfileMiniMap() {

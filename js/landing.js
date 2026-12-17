@@ -328,21 +328,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // 3. Customer Auth check for logout button
+  // 3. Customer Auth check for logout button (uses unified session cleanup)
   try {
-    var rawAuth = localStorage.getItem('freshmarket_customer_auth');
+    var sessionStorageHelper = window.FreshMarketSessionStorage;
     var btnLogout = document.getElementById('btnLandingLogout');
-    if (rawAuth && btnLogout) {
-      var parsed = JSON.parse(rawAuth);
-      if (parsed && (parsed.access_token || parsed.user)) {
-        btnLogout.style.display = 'inline-flex';
-        btnLogout.addEventListener('click', function () {
-          localStorage.removeItem('freshmarket_customer_auth');
-          btnLogout.style.display = 'none';
-          window.location.reload();
-        });
+    var syncLandingLogoutBtn = function () {
+      if (!btnLogout) return;
+      var hasSession = false;
+      if (sessionStorageHelper && typeof sessionStorageHelper.getAuthSessionInfo === 'function') {
+        hasSession = sessionStorageHelper.getAuthSessionInfo().hasSession;
+      } else {
+        var rawAuth = localStorage.getItem('freshmarket_customer_auth');
+        if (rawAuth) {
+          var parsed = JSON.parse(rawAuth);
+          hasSession = Boolean(parsed && (parsed.access_token || parsed.user));
+        }
       }
+      btnLogout.style.display = hasSession ? 'inline-flex' : 'none';
+    };
+
+    syncLandingLogoutBtn();
+    if (btnLogout && btnLogout.style.display !== 'none') {
+      btnLogout.addEventListener('click', function () {
+        if (sessionStorageHelper && typeof sessionStorageHelper.clearCustomerData === 'function') {
+          var info = sessionStorageHelper.getAuthSessionInfo();
+          sessionStorageHelper.clearCustomerData({
+            removeAuth: true,
+            explicitLogout: true,
+            userId: info.userId
+          });
+        } else {
+          localStorage.removeItem('freshmarket_customer_auth');
+        }
+        btnLogout.style.display = 'none';
+        window.location.reload();
+      });
     }
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === 'freshmarket_customer_auth' || e.key === 'freshmarket_session_owner') {
+        syncLandingLogoutBtn();
+      }
+    });
   } catch (err) { }
 
   // 4. Reactive i18n sync for document meta & Leaflet hub marker

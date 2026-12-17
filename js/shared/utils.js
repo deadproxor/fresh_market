@@ -617,6 +617,173 @@ const FreshMarketSkeletons = (() => {
   };
 })();
 
+/**
+ * Unified Customer Session & Local Storage Isolation Helper (Landing + Shop)
+ * Ensures clean single-account boundaries across logout, session loss, and tab switches.
+ */
+const FreshMarketSessionStorage = (() => {
+  const AUTH_KEY = 'freshmarket_customer_auth';
+  const SESSION_OWNER_KEY = 'freshmarket_session_owner';
+  const SHARED_PROFILE_AND_LEGACY_KEYS = [
+    'freshmarket_user_profile',
+    'freshmarket_cart_synced_user',
+    'freshmarket_session_owner',
+    'freshmarket_customer_phone',
+    'freshmarket_customer_messenger',
+    'freshmarket_customer_address',
+    'freshmarket_customer_address_name',
+    'freshmarket_default_address',
+    'freshmarket_recent_addresses',
+    'freshmarket_replacement_policy',
+    'freshmarket_last_order_timestamp',
+    'freshmarket_last_oauth_provider',
+    'freshmarket_pending_sync_orders',
+    'freshmarket_my_orders'
+  ];
+  const CART_KEYS = [
+    'freshmarket_cart',
+    'freshmarket_cart_updated_at'
+  ];
+
+  function safeStorageGet(key) {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, val);
+    } catch (_) {}
+  }
+
+  function safeStorageRemove(key) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+    } catch (_) {}
+  }
+
+  function getOrdersKey(userId) {
+    return userId ? `freshmarket_my_orders_${userId}` : null;
+  }
+
+  function getRecentAddressesKey(userId) {
+    return userId ? `freshmarket_recent_addresses_${userId}` : null;
+  }
+
+  function getLastOrderTimestampKey(userId) {
+    return userId ? `freshmarket_last_order_ts_${userId}` : null;
+  }
+
+  function getSessionOwner() {
+    return safeStorageGet(SESSION_OWNER_KEY) || null;
+  }
+
+  function setSessionOwner(userId) {
+    if (userId) {
+      safeStorageSet(SESSION_OWNER_KEY, String(userId));
+    } else {
+      safeStorageRemove(SESSION_OWNER_KEY);
+    }
+  }
+
+  function getAuthSessionInfo() {
+    try {
+      const raw = safeStorageGet(AUTH_KEY);
+      if (!raw) return { hasSession: false, userId: null, user: null };
+      const parsed = JSON.parse(raw);
+      const user = parsed?.user || parsed?.currentSession?.user || null;
+      const userId = user?.id || null;
+      const hasToken = Boolean(parsed?.access_token || parsed?.currentSession?.access_token || userId);
+      return {
+        hasSession: Boolean(hasToken && userId),
+        userId,
+        user
+      };
+    } catch (_) {
+      return { hasSession: false, userId: null, user: null };
+    }
+  }
+
+  function pruneToPendingOnly(ordersKey, ownerUserId) {
+    if (!ordersKey || !ownerUserId) return;
+    try {
+      const raw = safeStorageGet(ordersKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        safeStorageRemove(ordersKey);
+        return;
+      }
+      const pendingOnly = parsed.filter((o) => o && o.sync_status === 'pending_sync' && o.user_id === ownerUserId);
+      if (pendingOnly.length > 0) {
+        safeStorageSet(ordersKey, JSON.stringify(pendingOnly.slice(0, 15)));
+      } else {
+        safeStorageRemove(ordersKey);
+      }
+    } catch (_) {
+      safeStorageRemove(ordersKey);
+    }
+  }
+
+  function clearCustomerData({ removeAuth = false, explicitLogout = false, userId = null, clearCart = true } = {}) {
+    const resolvedOwner = userId || getSessionOwner() || getAuthSessionInfo().userId;
+
+    SHARED_PROFILE_AND_LEGACY_KEYS.forEach((k) => safeStorageRemove(k));
+    if (clearCart) {
+      CART_KEYS.forEach((k) => safeStorageRemove(k));
+    }
+    if (removeAuth) {
+      safeStorageRemove(AUTH_KEY);
+    }
+
+    if (resolvedOwner) {
+      const recentKey = getRecentAddressesKey(resolvedOwner);
+      const tsKey = getLastOrderTimestampKey(resolvedOwner);
+      const ordersKey = getOrdersKey(resolvedOwner);
+      if (recentKey) safeStorageRemove(recentKey);
+      if (tsKey) safeStorageRemove(tsKey);
+
+      if (ordersKey) {
+        if (explicitLogout) {
+          safeStorageRemove(ordersKey);
+        } else {
+          pruneToPendingOnly(ordersKey, resolvedOwner);
+        }
+      }
+    }
+
+    // Defensive cleanup of any orphaned non-pending recent address / timestamp / order keys
+    if (explicitLogout && typeof localStorage !== 'undefined') {
+      try {
+        Object.keys(localStorage).forEach((k) => {
+          if (
+            k.startsWith('freshmarket_recent_addresses_') ||
+            k.startsWith('freshmarket_last_order_ts_') ||
+            (resolvedOwner ? k === getOrdersKey(resolvedOwner) : k.startsWith('freshmarket_my_orders_'))
+          ) {
+            safeStorageRemove(k);
+          }
+        });
+      } catch (_) {}
+    }
+  }
+
+  return {
+    AUTH_KEY,
+    SESSION_OWNER_KEY,
+    getOrdersKey,
+    getRecentAddressesKey,
+    getLastOrderTimestampKey,
+    getSessionOwner,
+    setSessionOwner,
+    getAuthSessionInfo,
+    clearCustomerData
+  };
+})();
+
 if (typeof window !== 'undefined') {
   window.FreshMarketConfig = Object.freeze({
     SUPABASE_URL: 'https://qifazsptdgcskrchfocc.supabase.co',
@@ -626,6 +793,7 @@ if (typeof window !== 'undefined') {
   window.DEFAULT_SUPABASE_KEY = window.FreshMarketConfig.SUPABASE_ANON_KEY;
   window.FreshMarketToast = FreshMarketToast;
   window.FreshMarketSkeletons = FreshMarketSkeletons;
+  window.FreshMarketSessionStorage = FreshMarketSessionStorage;
   window.sanitizeUrl = sanitizeUrl;
   window.escapeHtml = escapeHtml;
   window.generateUUID = generateUUID;
@@ -643,6 +811,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FreshMarketToast,
     FreshMarketSkeletons,
+    FreshMarketSessionStorage,
     sanitizeUrl,
     escapeHtml,
     generateUUID,
