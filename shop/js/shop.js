@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.110';
+const SHOP_VERSION = '1.5.111';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -109,6 +109,11 @@ class ShopApp {
     this._serverClockOffsetMs = 0;
     this.cutoffTimeStr = '23:00';
     this.reopenTimeStr = '05:00';
+    this.deliveryWindow = '9:00–12:00';
+    this.currentDeliveryLat = null;
+    this.currentDeliveryLng = null;
+    this._serverOrderQuote = null;
+    this._quoteSyncTimer = null;
     this._navHistoryReady = false;
     this._isRestoringHistory = false;
     this._useExitGuard = false;
@@ -542,6 +547,28 @@ class ShopApp {
   async loadServiceSettings() {
     if (!this.sb) return;
     try {
+      if (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.fetchConfig === 'function') {
+        const cfg = await window.FreshMarketServiceConfig.fetchConfig(this.sb);
+        if (cfg) {
+          const oldRate = this.khrRate;
+          if (typeof cfg.khr_rate === 'number' && cfg.khr_rate > 0) {
+            this.khrRate = cfg.khr_rate;
+            localStorage.setItem('freshmarket_khr_rate', String(cfg.khr_rate));
+          }
+          if (cfg.schedule && typeof cfg.schedule === 'object') {
+            this._serverSchedule = cfg.schedule;
+            this._serverScheduleFetchedAt = Date.now();
+          }
+          this.applyServiceRules(cfg);
+          if (oldRate !== this.khrRate) {
+            this.updateFloatingCartBar();
+            if (this.currentView === 'cart') {
+              this.renderCartModalList();
+            }
+          }
+        }
+      }
+
       const { data, error } = await this.sb
         .from('service_settings')
         .select('key, value');
@@ -648,19 +675,42 @@ class ShopApp {
       }
     }
     if (rules.delivery_window) {
-      this.deliveryWindow = rules.delivery_window;
+      if (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.normalizeConfig === 'function') {
+        this.deliveryWindow = window.FreshMarketServiceConfig.normalizeConfig({ delivery_window: rules.delivery_window }).delivery_window;
+      } else if (typeof rules.delivery_window === 'object') {
+        const start = String(rules.delivery_window.start || '').trim();
+        const end = String(rules.delivery_window.end || '').trim();
+        if (start && end) this.deliveryWindow = `${start}–${end}`;
+      } else {
+        this.deliveryWindow = String(rules.delivery_window).trim();
+      }
     }
     if (rules.payment_methods) {
       this.paymentMethodsText = rules.payment_methods;
     }
+    if (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.applyConfig === 'function') {
+      window.FreshMarketServiceConfig.applyConfig({
+        ...rules,
+        min_order_usd: this.minOrderUsd,
+        service_fee_percent: typeof this.serviceFeePercent === 'number' ? this.serviceFeePercent : 10,
+        khr_rate: this.khrRate,
+        cutoff_time: this.cutoffTimeStr,
+        reopen_time: this.reopenTimeStr,
+        delivery_window: this.deliveryWindow,
+        schedule: this._serverSchedule
+      });
+    }
+    this._serverOrderQuote = null;
     this.updateFloatingCartBar();
     this.updateScheduleHeaderUi();
-    this.updateNightCutoffBanner();
     if (this.currentView === 'cart') {
       this.prefillCheckoutData();
       this.renderCartModalList();
+    } else if (this.currentView === 'profile') {
+      this.renderProfileView();
     }
     this.updateNightCutoffBanner();
+    this.scheduleCartServerQuoteSync();
   }
 
   setupRealtimeServiceSettingsSync() {
@@ -2889,9 +2939,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.110', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.110', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.110', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.111', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.111', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.111', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -3354,6 +3404,94 @@ class ShopApp {
     return { hasPrice: true, incompatibleUnit: false, khr, usd, unitPriceKhr, unitPriceUsd: Number(unitPriceUsd.toFixed(2)), multiplier: qVal };
   }
 
+  buildQuoteItemsPayload() {
+    return Object.values(this.cart || {}).map(({ product, qty, qtyNum, unit, comment }) => {
+      if (!product) return null;
+      let parsedQty = 1;
+      let finalUnit = 'kg';
+      if (window.FreshMarketUnits && typeof window.FreshMarketUnits.parseQuantityString === 'function') {
+        const parsed = window.FreshMarketUnits.parseQuantityString(qtyNum ? `${qtyNum} ${unit || ''}` : qty, unit || product.unit || 'kg');
+        parsedQty = parsed.qty;
+        finalUnit = parsed.unit;
+      } else {
+        const numMatch = String(qty || '').match(/^([\d.]+)/);
+        parsedQty = numMatch ? parseFloat(numMatch[1]) : 1;
+        finalUnit = unit || product.unit || 'kg';
+      }
+      return {
+        product_id: product.id || null,
+        unit: finalUnit,
+        requested_qty: parsedQty,
+        quantity: parsedQty,
+        customer_comment: comment || ''
+      };
+    }).filter(Boolean);
+  }
+
+  getCartQuoteSignature() {
+    const itemsSig = Object.values(this.cart || {})
+      .map(({ product, qty, qtyNum, unit }) => `${product?.id || ''}:${qtyNum || qty || ''}:${unit || ''}`)
+      .sort()
+      .join('|');
+    const coordsSig = (Number.isFinite(Number(this.currentDeliveryLat)) && Number.isFinite(Number(this.currentDeliveryLng)))
+      ? `${Number(this.currentDeliveryLat).toFixed(5)},${Number(this.currentDeliveryLng).toFixed(5)}`
+      : 'none';
+    return `${itemsSig}::${coordsSig}::${this.khrRate || 4000}::${this.serviceFeePercent ?? 10}::${this.currentDeliveryFee ?? 1}`;
+  }
+
+  scheduleCartServerQuoteSync() {
+    if (!this.sb || !navigator.onLine) return;
+    const items = Object.values(this.cart || {});
+    if (items.length === 0) {
+      this._serverOrderQuote = null;
+      return;
+    }
+    if (this._quoteSyncTimer) {
+      clearTimeout(this._quoteSyncTimer);
+    }
+    this._quoteSyncTimer = setTimeout(() => {
+      this._quoteSyncTimer = null;
+      this.syncCartServerQuote();
+    }, 150);
+  }
+
+  async syncCartServerQuote() {
+    if (!this.sb || !navigator.onLine) return null;
+    const itemsPayload = this.buildQuoteItemsPayload();
+    if (itemsPayload.length === 0) return null;
+
+    const sigBefore = this.getCartQuoteSignature();
+    const hasCoords = Number.isFinite(Number(this.currentDeliveryLat)) && Number.isFinite(Number(this.currentDeliveryLng));
+    try {
+      const { data, error } = await this.sb.rpc('calculate_order_quote', {
+        p_items: itemsPayload,
+        p_delivery_lat: hasCoords ? Number(this.currentDeliveryLat) : null,
+        p_delivery_lng: hasCoords ? Number(this.currentDeliveryLng) : null
+      });
+      if (!error && data && typeof data === 'object') {
+        if (this.getCartQuoteSignature() !== sigBefore) {
+          return null;
+        }
+        this._serverOrderQuote = { sig: sigBefore, data };
+        if (typeof data.min_order_usd === 'number' && data.min_order_usd >= 0) {
+          this.minOrderUsd = data.min_order_usd;
+        }
+        if (typeof data.service_fee_percent === 'number' && data.service_fee_percent >= 0) {
+          this.serviceFeePercent = data.service_fee_percent;
+        }
+        if (typeof data.khr_rate === 'number' && data.khr_rate > 0) {
+          this.khrRate = data.khr_rate;
+        }
+        this.renderCartSummary();
+        this.updateFloatingCartBar();
+        return data;
+      }
+    } catch (err) {
+      console.debug(this.logPrefix, 'Server order quote sync skipped (fallback used):', err);
+    }
+    return null;
+  }
+
   calculateCartFinancials(overrideDeliveryFee = null) {
     const rate = this.khrRate || 4000;
     const items = Object.values(this.cart || {});
@@ -3369,6 +3507,28 @@ class ShopApp {
         unknownCount += 1;
       }
     });
+
+    if (
+      overrideDeliveryFee === null &&
+      this._serverOrderQuote &&
+      this._serverOrderQuote.sig === this.getCartQuoteSignature() &&
+      this._serverOrderQuote.data
+    ) {
+      const sq = this._serverOrderQuote.data;
+      return {
+        count: items.length,
+        unknownCount,
+        itemsKhr: Math.round(Number(sq.market_items_total_khr ?? itemsKhr)),
+        itemsUsd: Number(Number(sq.market_items_total ?? 0).toFixed(2)),
+        serviceFeeKhr: Math.round(Number(sq.service_fee_khr ?? 0)),
+        serviceFeeUsd: Number(Number(sq.service_fee ?? 0).toFixed(2)),
+        deliveryFeeKhr: Math.round(Number(sq.delivery_fee ?? 0) * rate),
+        deliveryFeeUsd: Number(Number(sq.delivery_fee ?? 0).toFixed(2)),
+        grandTotalKhr: Math.round(Number(sq.grand_total_khr ?? 0)),
+        grandTotalUsd: Number(Number(sq.grand_total ?? 0).toFixed(2)),
+        fromServer: true
+      };
+    }
 
     const itemsUsd = Number((itemsKhr / rate).toFixed(2));
     const feeRate = (typeof this.serviceFeePercent === 'number' ? this.serviceFeePercent : 10.0) / 100.0;
@@ -3831,10 +3991,10 @@ class ShopApp {
 
   getMinOrderState(totals = null) {
     const t = totals || this.calculateCartFinancials();
-    const minUsd = (typeof this.minOrderUsd === 'number' && this.minOrderUsd > 0) ? this.minOrderUsd : 10;
+    const minUsd = (typeof this.minOrderUsd === 'number' && this.minOrderUsd >= 0) ? this.minOrderUsd : 10;
     const currentUsd = Number(t.itemsUsd || 0);
     const remainingUsd = Math.max(0, Number((minUsd - currentUsd).toFixed(2)));
-    const isBelowMin = remainingUsd > 0;
+    const isBelowMin = minUsd > 0 && remainingUsd > 0;
     const progressPct = minUsd > 0 ? Math.min(100, Math.max(0, Math.round((currentUsd / minUsd) * 100))) : 100;
     return { minUsd, currentUsd, remainingUsd, isBelowMin, progressPct };
   }
@@ -4021,6 +4181,7 @@ class ShopApp {
 
     this.renderCartSummary();
     this.updateFloatingCartBar();
+    this.scheduleCartServerQuoteSync();
   }
 
   renderCartSummary() {
@@ -4057,9 +4218,10 @@ class ShopApp {
     }
 
     const currentPercent = typeof this.serviceFeePercent === 'number' ? this.serviceFeePercent : 10;
+    const feeStr = Number.isInteger(currentPercent) ? String(currentPercent) : String(Number(currentPercent.toFixed(2)));
     const subtotalLabel = this.t('cart.subtotal_label', 'Товары по чеку');
-    const rawFeeLabel = this.t('cart.buyer_fee_label', `Комиссия закупщика (${currentPercent}%)`);
-    const feeLabel = rawFeeLabel.replace(/10%|\{percent\}%?/, `${currentPercent}%`);
+    const rawFeeLabel = this.t('cart.buyer_fee_label', `Комиссия закупщика (${feeStr}%)`, { fee: feeStr });
+    const feeLabel = rawFeeLabel.replace(/10%|\{percent\}%?/, `${feeStr}%`);
     const deliveryLabel = this.t('cart.delivery_label', 'Доставка до двери');
     const totalLabel = this.t('cart.total_label', 'Итого к оплате');
     const unknownNoteRaw = this.t('cart.unknown_items_note', '* Цена для {count} поз. неизвестна и будет рассчитана по чеку с рынка');
@@ -4330,6 +4492,8 @@ class ShopApp {
     const activeAddrVal = (addressInput?.value || address || '').trim();
     const savedCoords = typeof extractCoordsFromText === 'function' ? extractCoordsFromText(activeAddrVal) : null;
     if (savedCoords && Number.isFinite(savedCoords.lat) && Number.isFinite(savedCoords.lng)) {
+      this.currentDeliveryLat = savedCoords.lat;
+      this.currentDeliveryLng = savedCoords.lng;
       const approxServerKm = typeof window.calculateServerCompatibleDistanceKm === 'function'
         ? window.calculateServerCompatibleDistanceKm(savedCoords.lat, savedCoords.lng)
         : Number((calculateDistanceKm(savedCoords.lat, savedCoords.lng, (window.MARKET_COORDS || { lat: 10.6120 }).lat, (window.MARKET_COORDS || { lng: 104.1780 }).lng) * 1.25).toFixed(2));
@@ -4340,10 +4504,12 @@ class ShopApp {
       this.currentDeliveryFee = zoneInfo.fee;
       this.currentDeliveryDistance = approxServerKm;
       this.updateDeliveryMapBadge(zoneInfo, approxServerKm);
-    } else if (activeAddrVal.length >= 5 && (this.currentDeliveryFee === undefined || this.currentDeliveryFee === null)) {
+    } else if (activeAddrVal.length >= 5) {
       // Manual text address without GPS coordinates uses zone_outside / clarify with Zone 3 fee per server rule
       const zone3Fee = Number.isFinite(Number(window.DELIVERY_ZONES?.zone_3?.fee)) ? Number(window.DELIVERY_ZONES.zone_3.fee) : 3.50;
       const outsideName = window.i18n ? window.i18n.t('cart.zone_outside_name') : 'Вне стандартной зоны (согласование)';
+      this.currentDeliveryLat = null;
+      this.currentDeliveryLng = null;
       this.currentDeliveryZone = 'zone_outside';
       this.currentDeliveryFee = zone3Fee;
       this.currentDeliveryDistance = null;
@@ -4356,6 +4522,8 @@ class ShopApp {
         name: outsideName
       });
     } else {
+      this.currentDeliveryLat = null;
+      this.currentDeliveryLng = null;
       this.currentDeliveryZone = null;
       this.currentDeliveryFee = null;
       this.currentDeliveryDistance = null;
@@ -4769,6 +4937,8 @@ class ShopApp {
     const numLng = Number(lng);
     if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) return;
 
+    this.currentDeliveryLat = numLat;
+    this.currentDeliveryLng = numLng;
     const marketCoords = window.MARKET_COORDS || { lat: 10.6120, lng: 104.1780 };
     this._lastCheckoutCoordsKey = `${numLat.toFixed(5)},${numLng.toFixed(5)}`;
 
@@ -4793,6 +4963,7 @@ class ShopApp {
     this.currentDeliveryZone = zoneInfo.zoneId;
     this.currentDeliveryFee = zoneInfo.fee;
     this.currentDeliveryDistance = zoneInfo.distanceKm;
+    this.scheduleCartServerQuoteSync();
 
     // Draw route polyline on Leaflet map
     if (this.checkoutMap && routeInfo.coordinates && routeInfo.coordinates.length > 0) {
@@ -7926,6 +8097,16 @@ class ShopApp {
 
   getFriendlyErrorMessage(err) {
     const rawMsg = err?.message || String(err || '');
+    if (/minimum order amount/i.test(rawMsg)) {
+      const minState = this.getMinOrderState();
+      return {
+        title: window.i18n ? window.i18n.t('dialogs.generic_error_title') : 'Notice',
+        message: this.t('cart.min_order_error', 'Minimum order is {min}. Please add {remaining} more.', {
+          min: `$${minState.minUsd.toFixed(2)}`,
+          remaining: `$${minState.remainingUsd.toFixed(2)}`
+        })
+      };
+    }
     if (/exceeds.*10.*km|outside.*radius|outside.*delivery.*service/i.test(rawMsg)) {
       return {
         title: window.i18n ? window.i18n.t('dialogs.delivery_too_far_title') : 'Вне зоны доставки',

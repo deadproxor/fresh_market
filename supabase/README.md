@@ -89,7 +89,8 @@ supabase/migrations/
 ├── 20261201020000_geo_gate_settings.sql # Настройки Geo-Gate в service_settings + Realtime
 ├── 20261202000000_rate_limit_60s.sql # Единый серверный и клиентский rate-limit 60 секунд в create_order()
 ├── 20261203000000_unified_delivery_schedule.sql # Единое серверное правило дедлайна и даты доставки (get_delivery_schedule + create_order) в Asia/Phnom_Penh
-└── 20261204000000_delivery_quote_and_schedule_settings.sql # Единый RPC-расчёт зоны/тарифа доставки (calculate_delivery_quote) + динамические настройки cutoff_time и reopen_time
+├── 20261204000000_delivery_quote_and_schedule_settings.sql # Единый RPC-расчёт зоны/тарифа доставки (calculate_delivery_quote) + динамические настройки cutoff_time и reopen_time
+└── 20261205000000_unified_service_config_and_order_quote.sql # Единый серверный конфиг (get_service_config), расчёт корзины/заказа (calculate_order_quote) и проверка min_order_usd в create_order()
 ```
 
 ### Применение миграций:

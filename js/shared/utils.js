@@ -930,6 +930,205 @@ const FreshMarketMarketTime = (() => {
   };
 })();
 
+const FreshMarketServiceConfig = (() => {
+  function formatCompactNumber(val, fallback = 0) {
+    const num = Number(val);
+    const safe = (Number.isFinite(num) && num >= 0) ? num : fallback;
+    return Number.isInteger(safe) ? String(safe) : Number(safe.toFixed(2)).toString();
+  }
+
+  function formatShortUsd(val, fallback = 0) {
+    const num = Number(val);
+    const safe = (Number.isFinite(num) && num >= 0) ? num : fallback;
+    return Number.isInteger(safe) ? `$${safe}` : `$${safe.toFixed(2)}`;
+  }
+
+  function formatFixedUsd(val, fallback = 0) {
+    const num = Number(val);
+    const safe = (Number.isFinite(num) && num >= 0) ? num : fallback;
+    return `$${safe.toFixed(2)}`;
+  }
+
+  function formatRawUsd(val, fallback = 0) {
+    const num = Number(val);
+    const safe = (Number.isFinite(num) && num >= 0) ? num : fallback;
+    return Number.isInteger(safe) ? String(safe) : safe.toFixed(2);
+  }
+
+  function formatDeliveryWindow(rawVal, fallback = '09:00–12:00') {
+    if (!rawVal) return fallback;
+    if (typeof rawVal === 'object') {
+      const start = String(rawVal.start || '').trim();
+      const end = String(rawVal.end || '').trim();
+      if (start && end) return `${start}–${end}`;
+      return fallback;
+    }
+    const str = String(rawVal).trim();
+    if (!str) return fallback;
+    if (str.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (parsed && typeof parsed === 'object') {
+          const start = String(parsed.start || '').trim();
+          const end = String(parsed.end || '').trim();
+          if (start && end) return `${start}–${end}`;
+        }
+      } catch (_) { }
+      return fallback;
+    }
+    return str;
+  }
+
+  function normalizeConfig(raw = {}) {
+    const zonesRaw = (raw && raw.zones && typeof raw.zones === 'object') ? raw.zones : {};
+    const schedule = (raw && raw.schedule && typeof raw.schedule === 'object') ? raw.schedule : null;
+
+    const minNum = raw && raw.min_order_usd !== undefined ? Number(raw.min_order_usd) : 10;
+    const feeNum = raw && raw.service_fee_percent !== undefined ? Number(raw.service_fee_percent) : 10;
+    const khrNum = raw && raw.khr_rate !== undefined ? Number(raw.khr_rate) : 4000;
+    const z1Num = zonesRaw.zone_1 !== undefined ? Number(zonesRaw.zone_1) : Number(DELIVERY_ZONES.zone_1.fee || 1);
+    const z2Num = zonesRaw.zone_2 !== undefined ? Number(zonesRaw.zone_2) : Number(DELIVERY_ZONES.zone_2.fee || 2);
+    const z3Num = zonesRaw.zone_3 !== undefined ? Number(zonesRaw.zone_3) : Number(DELIVERY_ZONES.zone_3.fee || 3.5);
+
+    const cutoff = (raw && raw.cutoff_time) || (schedule && schedule.cutoff_time) || '23:00';
+    const reopen = (raw && raw.reopen_time) || (schedule && schedule.reopen_time) || '05:00';
+    const deliveryWindow = formatDeliveryWindow(raw && raw.delivery_window, '09:00–12:00');
+    const paymentMethods = (raw && raw.payment_methods) || '';
+
+    return {
+      min_order_usd: (Number.isFinite(minNum) && minNum >= 0) ? minNum : 10,
+      service_fee_percent: (Number.isFinite(feeNum) && feeNum >= 0) ? feeNum : 10,
+      khr_rate: (Number.isFinite(khrNum) && khrNum > 0) ? khrNum : 4000,
+      cutoff_time: String(cutoff).trim() || '23:00',
+      reopen_time: String(reopen).trim() || '05:00',
+      delivery_window: deliveryWindow,
+      payment_methods: String(paymentMethods || ''),
+      zones: {
+        zone_1: (Number.isFinite(z1Num) && z1Num >= 0) ? z1Num : 1.00,
+        zone_2: (Number.isFinite(z2Num) && z2Num >= 0) ? z2Num : 2.00,
+        zone_3: (Number.isFinite(z3Num) && z3Num >= 0) ? z3Num : 3.50
+      },
+      schedule
+    };
+  }
+
+  function buildRuntimeTokens(cfg) {
+    const c = normalizeConfig(cfg);
+    return {
+      fee: formatCompactNumber(c.service_fee_percent, 10),
+      cutoff: c.cutoff_time,
+      reopen: c.reopen_time,
+      window: c.delivery_window,
+      min: formatShortUsd(c.min_order_usd, 10),
+      min_raw: formatRawUsd(c.min_order_usd, 10),
+      z1: formatShortUsd(c.zones.zone_1, 1),
+      z2: formatShortUsd(c.zones.zone_2, 2),
+      z3: formatShortUsd(c.zones.zone_3, 3.5),
+      z1d: formatFixedUsd(c.zones.zone_1, 1),
+      z2d: formatFixedUsd(c.zones.zone_2, 2),
+      z3d: formatFixedUsd(c.zones.zone_3, 3.5),
+      z1_raw: formatRawUsd(c.zones.zone_1, 1),
+      z2_raw: formatRawUsd(c.zones.zone_2, 2),
+      z3_raw: formatRawUsd(c.zones.zone_3, 3.5),
+      khr_rate: String(Math.round(c.khr_rate))
+    };
+  }
+
+  function applyConfig(rawConfig, options = {}) {
+    const cfg = normalizeConfig(rawConfig);
+    if (typeof DELIVERY_ZONES === 'object') {
+      DELIVERY_ZONES.zone_1.fee = cfg.zones.zone_1;
+      DELIVERY_ZONES.zone_2.fee = cfg.zones.zone_2;
+      DELIVERY_ZONES.zone_3.fee = cfg.zones.zone_3;
+    }
+    if (cfg.schedule && typeof cfg.schedule.server_now_ms === 'number' && Number.isFinite(cfg.schedule.server_now_ms)) {
+      if (typeof window !== 'undefined') {
+        window._freshMarketClockOffsetMs = cfg.schedule.server_now_ms - Date.now();
+      }
+    }
+    if (typeof window !== 'undefined' && window.i18n && typeof window.i18n.setRuntimeTokens === 'function') {
+      window.i18n.setRuntimeTokens(buildRuntimeTokens(cfg), options.reRender !== false);
+    }
+    return cfg;
+  }
+
+  async function fetchConfig(sb = null) {
+    if (sb && typeof sb.rpc === 'function') {
+      try {
+        const { data, error } = await sb.rpc('get_service_config');
+        if (!error && data && typeof data === 'object') {
+          return applyConfig(data);
+        }
+      } catch (_) { }
+    }
+
+    const baseUrl = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_URL) || '';
+    const anonKey = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_ANON_KEY) || '';
+    if (!baseUrl || !anonKey || typeof fetch !== 'function') return null;
+
+    const headers = {
+      apikey: anonKey,
+      Authorization: `Bearer ${anonKey}`,
+      'Content-Type': 'application/json'
+    };
+
+    try {
+      const rpcResp = await fetch(`${baseUrl}/rest/v1/rpc/get_service_config`, {
+        method: 'POST',
+        headers,
+        body: '{}',
+        cache: 'no-store'
+      });
+      if (rpcResp.ok) {
+        const data = await rpcResp.json();
+        if (data && typeof data === 'object') {
+          return applyConfig(data);
+        }
+      }
+    } catch (_) { }
+
+    // Graceful fallback if get_service_config migration is not deployed yet
+    try {
+      const [settingsResp, schedResp] = await Promise.all([
+        fetch(`${baseUrl}/rest/v1/service_settings?select=key,value`, { headers, cache: 'no-store' }),
+        fetch(`${baseUrl}/rest/v1/rpc/get_delivery_schedule`, { method: 'POST', headers, body: '{}', cache: 'no-store' })
+      ]);
+      const fallbackRaw = {};
+      if (settingsResp.ok) {
+        const rows = await settingsResp.json();
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            if (row.key === 'khr_rate' && row.value) {
+              const rate = typeof row.value === 'object' ? Number(row.value.rate) : Number(row.value);
+              if (Number.isFinite(rate) && rate > 0) fallbackRaw.khr_rate = rate;
+            } else if (row.key === 'service_rules' && row.value && typeof row.value === 'object') {
+              Object.assign(fallbackRaw, row.value);
+            }
+          }
+        }
+      }
+      if (schedResp.ok) {
+        const sched = await schedResp.json();
+        if (sched && typeof sched === 'object') {
+          fallbackRaw.schedule = sched;
+        }
+      }
+      if (Object.keys(fallbackRaw).length > 0) {
+        return applyConfig(fallbackRaw);
+      }
+    } catch (_) { }
+
+    return null;
+  }
+
+  return {
+    normalizeConfig,
+    buildRuntimeTokens,
+    applyConfig,
+    fetchConfig
+  };
+})();
+
 if (typeof window !== 'undefined') {
   window.FreshMarketConfig = Object.freeze({
     SUPABASE_URL: 'https://qifazsptdgcskrchfocc.supabase.co',
@@ -941,6 +1140,7 @@ if (typeof window !== 'undefined') {
   window.FreshMarketSkeletons = FreshMarketSkeletons;
   window.FreshMarketSessionStorage = FreshMarketSessionStorage;
   window.FreshMarketMarketTime = FreshMarketMarketTime;
+  window.FreshMarketServiceConfig = FreshMarketServiceConfig;
   window.sanitizeUrl = sanitizeUrl;
   window.escapeHtml = escapeHtml;
   window.generateUUID = generateUUID;
@@ -961,6 +1161,7 @@ if (typeof module !== 'undefined' && module.exports) {
     FreshMarketSkeletons,
     FreshMarketSessionStorage,
     FreshMarketMarketTime,
+    FreshMarketServiceConfig,
     sanitizeUrl,
     escapeHtml,
     generateUUID,

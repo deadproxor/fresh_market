@@ -40,7 +40,40 @@ document.addEventListener('DOMContentLoaded', function () {
     if (calcBuyerFee) calcBuyerFee.textContent = '+$' + buyerFee.toFixed(2);
     if (calcDeliveryFee) calcDeliveryFee.textContent = '+$' + activeDeliveryFee.toFixed(2);
     if (calcTotal) calcTotal.textContent = '$' + total.toFixed(2);
-    if (calcKhrEquivalent) calcKhrEquivalent.textContent = '≈ ' + totalKhr.toLocaleString() + ' ៛';
+    if (calcKhrEquivalent) calcKhrEquivalent.textContent = '≈ ' + totalKhr.toLocaleString('en-US') + ' ៛';
+  }
+
+  function applyLandingServiceConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    if (typeof cfg.service_fee_percent === 'number' && cfg.service_fee_percent >= 0) {
+      feeRate = cfg.service_fee_percent / 100.0;
+    }
+    if (typeof cfg.khr_rate === 'number' && cfg.khr_rate > 0) {
+      khrRate = cfg.khr_rate;
+    }
+    if (cfg.zones && typeof cfg.zones === 'object') {
+      zoneButtons.forEach(function (btn) {
+        var z = String(btn.dataset.zone || '');
+        var key = 'zone_' + z;
+        if (cfg.zones[key] !== undefined && Number.isFinite(Number(cfg.zones[key]))) {
+          var feeVal = Number(cfg.zones[key]);
+          btn.dataset.fee = feeVal.toFixed(2);
+          if (btn.classList.contains('active')) {
+            activeDeliveryFee = feeVal;
+          }
+        }
+      });
+      document.querySelectorAll('.zone-interactive-row[data-zone]').forEach(function (row) {
+        var z = String(row.dataset.zone || '');
+        var key = 'zone_' + z;
+        var rateEl = row.querySelector('.zir-rate');
+        if (rateEl && cfg.zones[key] !== undefined && Number.isFinite(Number(cfg.zones[key]))) {
+          rateEl.textContent = '$' + Number(cfg.zones[key]).toFixed(2);
+        }
+      });
+    }
+    updateCalculator();
+    applyLandingDynamicI18n();
   }
 
   zoneButtons.forEach(function (btn) {
@@ -397,6 +430,15 @@ document.addEventListener('DOMContentLoaded', function () {
     window.i18n.onReady(applyLandingDynamicI18n);
   }
   window.addEventListener('freshmarket:langchange', applyLandingDynamicI18n);
+
+  // Sync live service rules, fee rate, delivery zones, and KHR rate from server config
+  if (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.fetchConfig === 'function') {
+    window.FreshMarketServiceConfig.fetchConfig().then(function (cfg) {
+      if (cfg) {
+        applyLandingServiceConfig(cfg);
+      }
+    }).catch(function () { });
+  }
 
   // 5. Global Geo-Gate Enforcement across Landing Page
   if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.init === 'function') {

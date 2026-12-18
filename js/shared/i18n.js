@@ -24,6 +24,40 @@
       this.dictionaries = {};
       this.isReady = false;
       this.readyCallbacks = [];
+      this.runtimeTokens = {
+        fee: '10',
+        cutoff: '23:00',
+        reopen: '05:00',
+        window: '9:00–12:00',
+        min: '$10',
+        min_raw: '10',
+        z1: '$1',
+        z2: '$2',
+        z3: '$3.50',
+        z1d: '$1.00',
+        z2d: '$2.00',
+        z3d: '$3.50',
+        z1_raw: '1',
+        z2_raw: '2',
+        z3_raw: '3.50',
+        khr_rate: '4000'
+      };
+    }
+
+    /**
+     * Update live runtime interpolation tokens (fees, delivery zones, schedule)
+     * and re-apply DOM bindings without emitting a manual language-switch toast.
+     */
+    setRuntimeTokens(tokens = {}, reRender = true) {
+      if (!tokens || typeof tokens !== 'object') return;
+      Object.keys(tokens).forEach((key) => {
+        if (tokens[key] !== undefined && tokens[key] !== null) {
+          this.runtimeTokens[key] = String(tokens[key]);
+        }
+      });
+      if (reRender && this.isReady && typeof document !== 'undefined') {
+        this.applyToDOM(document);
+      }
     }
 
     /**
@@ -189,8 +223,8 @@
           ? window.FreshMarketBrand.getInterpolationTokens(this.currentLang)
           : { brand: 'Riper' };
         const mergedParams = params && typeof params === 'object'
-          ? { ...brandTokens, ...params }
-          : brandTokens;
+          ? { ...brandTokens, ...this.runtimeTokens, ...params }
+          : { ...brandTokens, ...this.runtimeTokens };
 
         const shouldEscape = Boolean(options && options.escapeParams);
         val = val.replace(/\{(\w+)\}/g, (match, pName) => {
