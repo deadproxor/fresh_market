@@ -37,6 +37,18 @@ class AdminAuth {
     this.unreadOrdersCount = 0;
     this.currentAdminOrdersTab = 'current';
     this.cachedAdminOrders = [];
+    this.cutoffTimeStr = '23:00';
+    this.reopenTimeStr = '05:00';
+
+    window.addEventListener('freshmarket:servicerules', (e) => {
+      const rules = e?.detail;
+      if (!rules || typeof rules !== 'object') return;
+      if (rules.cutoff_time) this.cutoffTimeStr = rules.cutoff_time;
+      if (rules.reopen_time) this.reopenTimeStr = rules.reopen_time;
+      if (Array.isArray(this.cachedAdminOrders) && this.cachedAdminOrders.length > 0) {
+        this.renderAdminOrders();
+      }
+    });
 
     // Section Tabs
     this.navTabs = document.querySelectorAll('.admin-nav-tab');
@@ -365,6 +377,30 @@ class AdminAuth {
     return new Date(Date.now() + (7 * 3600000));
   }
 
+  getScheduleBoundaries() {
+    const activeRules = (typeof window !== 'undefined' && window.FreshMarketActiveServiceRules) || {};
+    const cutoffRaw = activeRules.cutoff_time || this.cutoffTimeStr || '23:00';
+    const reopenRaw = activeRules.reopen_time || this.reopenTimeStr || '05:00';
+    if (window.FreshMarketMarketTime && typeof window.FreshMarketMarketTime.parseTimeHHMM === 'function') {
+      return {
+        cutoff: window.FreshMarketMarketTime.parseTimeHHMM(cutoffRaw, 23, 0),
+        reopen: window.FreshMarketMarketTime.parseTimeHHMM(reopenRaw, 5, 0)
+      };
+    }
+    const parseFallback = (str, dh, dm) => {
+      const parts = String(str || '').split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const hour = Number.isFinite(h) && h >= 0 && h <= 23 ? h : dh;
+      const minute = Number.isFinite(m) && m >= 0 && m <= 59 ? m : dm;
+      return { hour, minute, totalMins: hour * 60 + minute };
+    };
+    return {
+      cutoff: parseFallback(cutoffRaw, 23, 0),
+      reopen: parseFallback(reopenRaw, 5, 0)
+    };
+  }
+
   isNightDeferredOrder(order, nowMs = Date.now()) {
     const rawStatus = String(order?.status || 'pending').trim().toLowerCase();
     const isNewStatus = rawStatus === 'pending' || rawStatus === 'new';
@@ -374,21 +410,27 @@ class AdminAuth {
     const createdMs = Date.parse(order.created_at);
     if (!Number.isFinite(createdMs)) return false;
 
+    const { cutoff, reopen } = this.getScheduleBoundaries();
+
     // Convert created_at to market local time (UTC+7)
     const tzOffsetMs = 7 * 3600000;
     const createdMkt = new Date(createdMs + tzOffsetMs);
     const createdHour = createdMkt.getUTCHours();
+    const createdMinute = createdMkt.getUTCMinutes();
+    const createdMins = createdHour * 60 + createdMinute;
 
-    // Only new orders created in the night window (23:00 - 04:59 UTC+7) enter "upcoming"
-    const isCreatedInNightWindow = createdHour >= 23 || createdHour < 5;
+    // Orders created during the configured night window [cutoff_time..reopen_time) enter "upcoming"
+    const isCreatedInNightWindow = (cutoff.totalMins > reopen.totalMins)
+      ? (createdMins >= cutoff.totalMins || createdMins < reopen.totalMins)
+      : (cutoff.totalMins < reopen.totalMins && createdMins >= cutoff.totalMins && createdMins < reopen.totalMins);
     if (!isCreatedInNightWindow) return false;
 
-    // Nearest 05:00 AM (UTC+7) after creation time
+    // Nearest reopen_time (UTC+7) after creation time
     const unlockMkt = new Date(createdMs + tzOffsetMs);
-    if (createdHour >= 23) {
+    if (cutoff.totalMins > reopen.totalMins && createdMins >= cutoff.totalMins) {
       unlockMkt.setUTCDate(unlockMkt.getUTCDate() + 1);
     }
-    unlockMkt.setUTCHours(5, 0, 0, 0);
+    unlockMkt.setUTCHours(reopen.hour, reopen.minute, 0, 0);
 
     const nowMktMs = nowMs + tzOffsetMs;
     return nowMktMs < unlockMkt.getTime();

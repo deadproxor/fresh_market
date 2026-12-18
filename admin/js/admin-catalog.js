@@ -7,7 +7,7 @@
 // 1. CONSTANTS & INITIAL DATA
 // ==========================================================================
 
-const APP_VERSION = '1.5.107';
+const APP_VERSION = '1.5.108';
 window.APP_VERSION = APP_VERSION;
 
 const ALLOWED_GEMINI_MODELS = [
@@ -1255,6 +1255,7 @@ class App {
     this.settingDeliveryFeeZone2 = document.getElementById('settingDeliveryFeeZone2');
     this.settingDeliveryFeeZone3 = document.getElementById('settingDeliveryFeeZone3');
     this.settingOrderCutoffTime = document.getElementById('settingOrderCutoffTime');
+    this.settingOrderReopenTime = document.getElementById('settingOrderReopenTime');
     this.settingDeliveryStartTime = document.getElementById('settingDeliveryStartTime');
     this.settingDeliveryEndTime = document.getElementById('settingDeliveryEndTime');
     this.settingPaymentMethods = document.getElementById('settingPaymentMethods');
@@ -2037,6 +2038,11 @@ class App {
             if (this.settingOrderCutoffTime && rules.cutoff_time) {
               this.settingOrderCutoffTime.value = rules.cutoff_time;
             }
+            if (this.settingOrderReopenTime && rules.reopen_time) {
+              this.settingOrderReopenTime.value = rules.reopen_time;
+            }
+            window.FreshMarketActiveServiceRules = rules;
+            window.dispatchEvent(new CustomEvent('freshmarket:servicerules', { detail: rules }));
             if (rules.delivery_window) {
               if (this.settingDeliveryStartTime && rules.delivery_window.start) {
                 this.settingDeliveryStartTime.value = rules.delivery_window.start;
@@ -2264,6 +2270,7 @@ class App {
     const feeZone2 = Number(parseFloat(this.settingDeliveryFeeZone2?.value || 2.00).toFixed(2));
     const feeZone3 = Number(parseFloat(this.settingDeliveryFeeZone3?.value || 3.50).toFixed(2));
     const cutoffTime = this.settingOrderCutoffTime?.value || '23:00';
+    const reopenTime = this.settingOrderReopenTime?.value || '05:00';
     const deliveryStart = this.settingDeliveryStartTime?.value || '09:00';
     const deliveryEnd = this.settingDeliveryEndTime?.value || '12:00';
     const paymentMethods = (this.settingPaymentMethods?.value || 'Наличные или перевод по факту доставки').trim();
@@ -2276,6 +2283,7 @@ class App {
         zone_3: feeZone3
       },
       cutoff_time: cutoffTime,
+      reopen_time: reopenTime,
       delivery_window: {
         start: deliveryStart,
         end: deliveryEnd
@@ -2283,6 +2291,8 @@ class App {
       payment_methods: paymentMethods,
       updated_at: new Date().toISOString()
     };
+    window.FreshMarketActiveServiceRules = serviceRules;
+    window.dispatchEvent(new CustomEvent('freshmarket:servicerules', { detail: serviceRules }));
 
     if (sb) {
       try {

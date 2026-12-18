@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.107';
+const SHOP_VERSION = '1.5.108';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -107,6 +107,8 @@ class ShopApp {
     this._serverSchedule = null;
     this._serverScheduleFetchedAt = 0;
     this._serverClockOffsetMs = 0;
+    this.cutoffTimeStr = '23:00';
+    this.reopenTimeStr = '05:00';
     this._navHistoryReady = false;
     this._isRestoringHistory = false;
     this._useExitGuard = false;
@@ -430,21 +432,26 @@ class ShopApp {
         nowMs,
         clockOffsetMs: this._serverClockOffsetMs,
         cutoffTimeStr: this.cutoffTimeStr || '23:00',
+        reopenTimeStr: this.reopenTimeStr || '05:00',
         serverSchedule: this._serverSchedule
       });
     }
     const parts = this.getMarketParts(nowMs);
     const cutoffStr = this.cutoffTimeStr || '23:00';
+    const reopenStr = this.reopenTimeStr || '05:00';
     const [ch, cm] = cutoffStr.split(':').map((x) => parseInt(x, 10));
-    const cutoffHour = Number.isFinite(ch) ? ch : 23;
-    const cutoffMinute = Number.isFinite(cm) ? cm : 0;
-    const cutoffMins = cutoffHour * 60 + cutoffMinute;
+    const [rh, rm] = reopenStr.split(':').map((x) => parseInt(x, 10));
+    const cutoffMins = (Number.isFinite(ch) ? ch : 23) * 60 + (Number.isFinite(cm) ? cm : 0);
+    const reopenMins = (Number.isFinite(rh) ? rh : 5) * 60 + (Number.isFinite(rm) ? rm : 0);
     const addDays = parts.totalMins >= cutoffMins ? 2 : 1;
     const nextDate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + addDays));
     const pad2 = (n) => String(n).padStart(2, '0');
+    const isNightCutoff = cutoffMins > reopenMins
+      ? (parts.totalMins >= cutoffMins || parts.totalMins < reopenMins)
+      : (cutoffMins < reopenMins && parts.totalMins >= cutoffMins && parts.totalMins < reopenMins);
     return {
       marketDate: parts.dateStr,
-      isNightCutoff: parts.totalMins >= cutoffMins || parts.hour < 5,
+      isNightCutoff,
       nextDeliveryDate: `${nextDate.getUTCFullYear()}-${pad2(nextDate.getUTCMonth() + 1)}-${pad2(nextDate.getUTCDate())}`
     };
   }
@@ -484,6 +491,9 @@ class ShopApp {
         }
         if (data.cutoff_time) {
           this.cutoffTimeStr = data.cutoff_time;
+        }
+        if (data.reopen_time) {
+          this.reopenTimeStr = data.reopen_time;
         }
         this.updateNightCutoffBanner();
         return data;
@@ -618,6 +628,12 @@ class ShopApp {
         this._serverSchedule.cutoff_time = rules.cutoff_time;
       }
     }
+    if (rules.reopen_time) {
+      this.reopenTimeStr = rules.reopen_time;
+      if (this._serverSchedule) {
+        this._serverSchedule.reopen_time = rules.reopen_time;
+      }
+    }
     if (rules.delivery_window) {
       this.deliveryWindow = rules.delivery_window;
     }
@@ -626,6 +642,7 @@ class ShopApp {
     }
     this.updateFloatingCartBar();
     if (this.currentView === 'cart') {
+      this.prefillCheckoutData();
       this.renderCartModalList();
     }
     this.updateNightCutoffBanner();
@@ -2853,9 +2870,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.107', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.107', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.107', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.108', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.108', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.108', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -4294,25 +4311,31 @@ class ShopApp {
     const activeAddrVal = (addressInput?.value || address || '').trim();
     const savedCoords = typeof extractCoordsFromText === 'function' ? extractCoordsFromText(activeAddrVal) : null;
     if (savedCoords && Number.isFinite(savedCoords.lat) && Number.isFinite(savedCoords.lng)) {
-      const marketCoords = window.MARKET_COORDS || { lat: 10.6120, lng: 104.1780 };
-      const approxRoadKm = typeof calculateDistanceKm === 'function'
-        ? Number((calculateDistanceKm(savedCoords.lat, savedCoords.lng, marketCoords.lat, marketCoords.lng) * 1.25).toFixed(1))
-        : 1.0;
+      const approxServerKm = typeof window.calculateServerCompatibleDistanceKm === 'function'
+        ? window.calculateServerCompatibleDistanceKm(savedCoords.lat, savedCoords.lng)
+        : Number((calculateDistanceKm(savedCoords.lat, savedCoords.lng, (window.MARKET_COORDS || { lat: 10.6120 }).lat, (window.MARKET_COORDS || { lng: 104.1780 }).lng) * 1.25).toFixed(2));
       const zoneInfo = typeof getDeliveryZoneByDistance === 'function'
-        ? getDeliveryZoneByDistance(approxRoadKm)
+        ? getDeliveryZoneByDistance(approxServerKm)
         : { zoneId: 'zone_1', fee: 1.00, name: 'Зона 1', zoneKey: 'zone_1_name' };
       this.currentDeliveryZone = zoneInfo.zoneId;
       this.currentDeliveryFee = zoneInfo.fee;
-      this.currentDeliveryDistance = approxRoadKm;
-      this.updateDeliveryMapBadge(zoneInfo, approxRoadKm);
+      this.currentDeliveryDistance = approxServerKm;
+      this.updateDeliveryMapBadge(zoneInfo, approxServerKm);
     } else if (activeAddrVal.length >= 5 && (this.currentDeliveryFee === undefined || this.currentDeliveryFee === null)) {
-      // Manual text address without GPS coordinates defaults to Zone 2 ($2.00) per server rule
-      this.currentDeliveryZone = 'zone_2';
-      this.currentDeliveryFee = 2.00;
-      const zoneInfo = typeof getDeliveryZoneByDistance === 'function'
-        ? getDeliveryZoneByDistance(2.0)
-        : { zoneId: 'zone_2', fee: 2.00, name: 'Зона 2', zoneKey: 'zone_2_name' };
-      this.updateDeliveryMapBadge(zoneInfo);
+      // Manual text address without GPS coordinates uses zone_outside / clarify with Zone 3 fee per server rule
+      const zone3Fee = Number.isFinite(Number(window.DELIVERY_ZONES?.zone_3?.fee)) ? Number(window.DELIVERY_ZONES.zone_3.fee) : 3.50;
+      const outsideName = window.i18n ? window.i18n.t('cart.zone_outside_name') : 'Вне стандартной зоны (согласование)';
+      this.currentDeliveryZone = 'zone_outside';
+      this.currentDeliveryFee = zone3Fee;
+      this.currentDeliveryDistance = null;
+      this.updateDeliveryMapBadge({
+        zoneId: 'zone_outside',
+        fee: zone3Fee,
+        isOutsideCity: true,
+        isBlocked: false,
+        zoneKey: 'zone_outside_name',
+        name: outsideName
+      });
     } else {
       this.currentDeliveryZone = null;
       this.currentDeliveryFee = null;
@@ -4670,6 +4693,58 @@ class ShopApp {
     this.renderCartSummary();
   }
 
+  async fetchDeliveryQuote(lat, lng) {
+    const numLat = Number(lat);
+    const numLng = Number(lng);
+    const hasCoords = Number.isFinite(numLat) && Number.isFinite(numLng);
+
+    if (this.sb && navigator.onLine && hasCoords) {
+      try {
+        const { data, error } = await this.sb.rpc('calculate_delivery_quote', {
+          p_lat: numLat,
+          p_lng: numLng
+        });
+        if (!error && data && data.delivery_zone) {
+          if (data.zones && typeof window.DELIVERY_ZONES === 'object') {
+            if (data.zones.zone_1 !== undefined) window.DELIVERY_ZONES.zone_1.fee = Number(data.zones.zone_1);
+            if (data.zones.zone_2 !== undefined) window.DELIVERY_ZONES.zone_2.fee = Number(data.zones.zone_2);
+            if (data.zones.zone_3 !== undefined) window.DELIVERY_ZONES.zone_3.fee = Number(data.zones.zone_3);
+          }
+          const distKm = typeof data.distance_km === 'number' ? data.distance_km : Number(data.distance_km);
+          const isBlocked = Boolean(data.is_blocked);
+          const isOutsideCity = Boolean(data.is_outside_city);
+          const zoneKey = isBlocked
+            ? 'zone_blocked_name'
+            : (data.delivery_zone === 'zone_1'
+                ? 'zone_1_name'
+                : data.delivery_zone === 'zone_2'
+                  ? 'zone_2_name'
+                  : data.delivery_zone === 'zone_3'
+                    ? 'zone_3_name'
+                    : 'zone_outside_name');
+          const name = window.i18n ? window.i18n.t(`cart.${zoneKey}`) : data.delivery_zone;
+          return {
+            zoneId: data.delivery_zone,
+            fee: Number(data.delivery_fee || 0),
+            distanceKm: Number.isFinite(distKm) ? distKm : 0,
+            isOutside: isBlocked,
+            isOutsideCity,
+            isBlocked,
+            zoneKey,
+            name
+          };
+        }
+      } catch (err) {
+        console.debug(this.logPrefix, 'Delivery quote RPC fallback used:', err);
+      }
+    }
+
+    const fallbackKm = hasCoords && typeof window.calculateServerCompatibleDistanceKm === 'function'
+      ? window.calculateServerCompatibleDistanceKm(numLat, numLng)
+      : 0;
+    return getDeliveryZoneByDistance(fallbackKm);
+  }
+
   async applyLocationToCheckout(lat, lng, panMap = true) {
     const numLat = Number(lat);
     const numLng = Number(lng);
@@ -4682,21 +4757,23 @@ class ShopApp {
       this.checkoutCustomerMarker.setLatLng([numLat, numLng]);
     }
 
-    // Calculate real road distance and geometry via OSRM
-    let routeInfo = null;
-    if (typeof window.calculateRoadDistanceAndRoute === 'function') {
-      routeInfo = await window.calculateRoadDistanceAndRoute(marketCoords.lat, marketCoords.lng, numLat, numLng);
-    } else {
-      const dist = calculateDistanceKm(numLat, numLng, marketCoords.lat, marketCoords.lng);
-      routeInfo = { roadDistanceKm: dist, durationMin: Math.max(1, Math.round(dist * 2.5)), coordinates: [[marketCoords.lat, marketCoords.lng], [numLat, numLng]] };
-    }
+    // Fetch authoritative server quote (zone & fee) and OSRM polyline (visual route & ETA) in parallel
+    const routePromise = (typeof window.calculateRoadDistanceAndRoute === 'function')
+      ? window.calculateRoadDistanceAndRoute(marketCoords.lat, marketCoords.lng, numLat, numLng)
+      : Promise.resolve({
+          roadDistanceKm: calculateServerCompatibleDistanceKm(numLat, numLng),
+          durationMin: 5,
+          coordinates: [[marketCoords.lat, marketCoords.lng], [numLat, numLng]]
+        });
 
-    // Determine delivery zone & fee based on road distance
-    const zoneInfo = getDeliveryZoneByDistance(routeInfo.roadDistanceKm);
+    const [zoneInfo, routeInfo] = await Promise.all([
+      this.fetchDeliveryQuote(numLat, numLng),
+      routePromise
+    ]);
 
     this.currentDeliveryZone = zoneInfo.zoneId;
     this.currentDeliveryFee = zoneInfo.fee;
-    this.currentDeliveryDistance = routeInfo.roadDistanceKm;
+    this.currentDeliveryDistance = zoneInfo.distanceKm;
 
     // Draw route polyline on Leaflet map
     if (this.checkoutMap && routeInfo.coordinates && routeInfo.coordinates.length > 0) {
@@ -4719,7 +4796,7 @@ class ShopApp {
       this.safelyPositionMiniMap(this.checkoutMap, marketCoords, numLat, numLng, false);
     }
 
-    this.updateDeliveryMapBadge(zoneInfo, routeInfo.roadDistanceKm, routeInfo.durationMin);
+    this.updateDeliveryMapBadge(zoneInfo, zoneInfo.distanceKm, routeInfo.durationMin);
 
     const mapUrl = `https://maps.google.com/?q=${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
     const addressInput = document.getElementById('deliveryAddress');
@@ -5136,9 +5213,15 @@ class ShopApp {
     const finalLng = (pinCoords && typeof pinCoords.lng === 'number') ? pinCoords.lng : (coords?.lng || null);
 
     let effectiveDistanceKm = this.currentDeliveryDistance;
-    if ((effectiveDistanceKm === undefined || effectiveDistanceKm === null) && finalLat && finalLng && typeof calculateDistanceKm === 'function') {
-      const marketCoords = window.MARKET_COORDS || { lat: 10.6120, lng: 104.1780 };
-      effectiveDistanceKm = calculateDistanceKm(finalLat, finalLng, marketCoords.lat, marketCoords.lng) * 1.25;
+    if (finalLat && finalLng) {
+      const serverDistKm = typeof window.calculateServerCompatibleDistanceKm === 'function'
+        ? window.calculateServerCompatibleDistanceKm(finalLat, finalLng)
+        : (typeof calculateDistanceKm === 'function'
+            ? Number((calculateDistanceKm(finalLat, finalLng, (window.MARKET_COORDS || { lat: 10.6120 }).lat, (window.MARKET_COORDS || { lng: 104.1780 }).lng) * 1.25).toFixed(2))
+            : null);
+      if (serverDistKm !== null) {
+        effectiveDistanceKm = serverDistKm;
+      }
     }
 
     // Hard limit: > 10 km from market
@@ -7327,15 +7410,18 @@ class ShopApp {
       this.profileCustomerMarker.setLatLng([numLat, numLng]);
     }
 
-    let routeInfo = null;
-    if (typeof window.calculateRoadDistanceAndRoute === 'function') {
-      routeInfo = await window.calculateRoadDistanceAndRoute(marketCoords.lat, marketCoords.lng, numLat, numLng);
-    } else {
-      const dist = calculateDistanceKm(numLat, numLng, marketCoords.lat, marketCoords.lng);
-      routeInfo = { roadDistanceKm: dist, durationMin: Math.max(1, Math.round(dist * 2.5)), coordinates: [[marketCoords.lat, marketCoords.lng], [numLat, numLng]] };
-    }
+    const routePromise = (typeof window.calculateRoadDistanceAndRoute === 'function')
+      ? window.calculateRoadDistanceAndRoute(marketCoords.lat, marketCoords.lng, numLat, numLng)
+      : Promise.resolve({
+          roadDistanceKm: calculateServerCompatibleDistanceKm(numLat, numLng),
+          durationMin: 5,
+          coordinates: [[marketCoords.lat, marketCoords.lng], [numLat, numLng]]
+        });
 
-    const zoneInfo = getDeliveryZoneByDistance(routeInfo.roadDistanceKm);
+    const [zoneInfo, routeInfo] = await Promise.all([
+      this.fetchDeliveryQuote(numLat, numLng),
+      routePromise
+    ]);
 
     if (this.profileMap && routeInfo.coordinates && routeInfo.coordinates.length > 0) {
       if (this.profileRoutePolyline) {
@@ -7357,7 +7443,7 @@ class ShopApp {
       this.safelyPositionMiniMap(this.profileMap, marketCoords, numLat, numLng, false);
     }
 
-    this.updateProfileDeliveryMapBadge(zoneInfo, routeInfo.roadDistanceKm, routeInfo.durationMin);
+    this.updateProfileDeliveryMapBadge(zoneInfo, zoneInfo.distanceKm, routeInfo.durationMin);
 
     const mapUrl = `https://maps.google.com/?q=${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
     const addressInput = document.getElementById('profileAddress');

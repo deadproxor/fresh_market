@@ -114,12 +114,26 @@ function calculateDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Determine delivery zone & fee by distance in km
+ * Calculate server-compatible road-adjusted distance from MARKET_COORDS (Haversine * 1.25)
+ */
+function calculateServerCompatibleDistanceKm(lat, lon, originLat = MARKET_COORDS.lat, originLon = MARKET_COORDS.lng) {
+  const numLat = Number(lat);
+  const numLon = Number(lon);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLon)) return null;
+  const directKm = calculateDistanceKm(numLat, numLon, originLat, originLon);
+  return Math.round(directKm * 1.25 * 100) / 100;
+}
+
+/**
+ * Determine delivery zone & fee by distance in km using live DELIVERY_ZONES tariffs
  */
 function getDeliveryZoneByDistance(distanceKm) {
   const dist = Number(distanceKm) || 0;
+  const feeZone1 = Number.isFinite(Number(DELIVERY_ZONES?.zone_1?.fee)) ? Number(DELIVERY_ZONES.zone_1.fee) : 1.00;
+  const feeZone2 = Number.isFinite(Number(DELIVERY_ZONES?.zone_2?.fee)) ? Number(DELIVERY_ZONES.zone_2.fee) : 2.00;
+  const feeZone3 = Number.isFinite(Number(DELIVERY_ZONES?.zone_3?.fee)) ? Number(DELIVERY_ZONES.zone_3.fee) : 3.50;
   let zoneId = 'zone_1';
-  let fee = 1.00;
+  let fee = feeZone1;
   let isOutside = false;
   let isOutsideCity = false;
   let isBlocked = false;
@@ -128,22 +142,22 @@ function getDeliveryZoneByDistance(distanceKm) {
 
   if (dist <= 1.0) {
     zoneId = 'zone_1';
-    fee = 1.00;
+    fee = feeZone1;
     zoneKey = 'zone_1_name';
     defaultName = 'Зона 1: Центр';
   } else if (dist <= 3.0) {
     zoneId = 'zone_2';
-    fee = 2.00;
+    fee = feeZone2;
     zoneKey = 'zone_2_name';
     defaultName = 'Зона 2: Средние районы';
   } else if (dist <= 6.0) {
     zoneId = 'zone_3';
-    fee = 3.50;
+    fee = feeZone3;
     zoneKey = 'zone_3_name';
     defaultName = 'Зона 3: Дальние районы';
   } else if (dist <= 10.0) {
     zoneId = 'zone_outside';
-    fee = 3.50;
+    fee = feeZone3;
     isOutsideCity = true;
     zoneKey = 'zone_outside_name';
     defaultName = 'Вне стандартной зоны (согласование)';
@@ -797,10 +811,10 @@ const FreshMarketMarketTime = (() => {
     return String(n).padStart(2, '0');
   }
 
-  function parseCutoffTime(cutoffTimeStr = '23:00') {
-    let hour = 23;
-    let minute = 0;
-    const raw = String(cutoffTimeStr || '').trim();
+  function parseTimeHHMM(timeStr, defaultHour = 23, defaultMinute = 0) {
+    let hour = defaultHour;
+    let minute = defaultMinute;
+    const raw = String(timeStr || '').trim();
     if (raw.includes(':')) {
       const parts = raw.split(':');
       const h = parseInt(parts[0], 10);
@@ -814,6 +828,20 @@ const FreshMarketMarketTime = (() => {
       totalMins: hour * 60 + minute,
       normalized: `${pad2(hour)}:${pad2(minute)}`
     };
+  }
+
+  function parseCutoffTime(cutoffTimeStr = '23:00') {
+    return parseTimeHHMM(cutoffTimeStr, 23, 0);
+  }
+
+  function isInNightWindow(totalMins, cutoffMins, reopenMins) {
+    if (cutoffMins > reopenMins) {
+      return totalMins >= cutoffMins || totalMins < reopenMins;
+    }
+    if (cutoffMins < reopenMins) {
+      return totalMins >= cutoffMins && totalMins < reopenMins;
+    }
+    return false;
   }
 
   function getMarketParts(nowMs = Date.now(), clockOffsetMs = 0) {
@@ -848,16 +876,19 @@ const FreshMarketMarketTime = (() => {
     return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
   }
 
-  function computeSchedule({ nowMs = Date.now(), clockOffsetMs = 0, cutoffTimeStr = '23:00', serverSchedule = null } = {}) {
+  function computeSchedule({ nowMs = Date.now(), clockOffsetMs = 0, cutoffTimeStr = '23:00', reopenTimeStr = '05:00', serverSchedule = null } = {}) {
     const effectiveCutoff = (serverSchedule && serverSchedule.cutoff_time) ? serverSchedule.cutoff_time : cutoffTimeStr;
-    const cutoff = parseCutoffTime(effectiveCutoff);
+    const effectiveReopen = (serverSchedule && serverSchedule.reopen_time) ? serverSchedule.reopen_time : reopenTimeStr;
+    const cutoff = parseTimeHHMM(effectiveCutoff, 23, 0);
+    const reopen = parseTimeHHMM(effectiveReopen, 5, 0);
     const parts = getMarketParts(nowMs, clockOffsetMs);
-    const isNightCutoff = parts.totalMins >= cutoff.totalMins || parts.hour < 5;
+    const isNightCutoff = isInNightWindow(parts.totalMins, cutoff.totalMins, reopen.totalMins);
     const nextDeliveryDate = addDaysToIsoDate(parts.dateStr, parts.totalMins >= cutoff.totalMins ? 2 : 1);
 
     return {
       marketTimezone: MARKET_TIMEZONE,
       cutoffTime: cutoff.normalized,
+      reopenTime: reopen.normalized,
       marketDate: parts.dateStr,
       yymmdd: parts.yymmdd,
       marketHour: parts.hour,
@@ -889,7 +920,9 @@ const FreshMarketMarketTime = (() => {
   return {
     MARKET_TIMEZONE,
     MARKET_OFFSET_MS,
+    parseTimeHHMM,
     parseCutoffTime,
+    isInNightWindow,
     getMarketParts,
     addDaysToIsoDate,
     computeSchedule,
@@ -915,6 +948,7 @@ if (typeof window !== 'undefined') {
   window.calculateOrderTotals = calculateOrderTotals;
   window.MARKET_COORDS = MARKET_COORDS;
   window.calculateDistanceKm = calculateDistanceKm;
+  window.calculateServerCompatibleDistanceKm = calculateServerCompatibleDistanceKm;
   window.getDeliveryZoneByDistance = getDeliveryZoneByDistance;
   window.extractCoordsFromText = extractCoordsFromText;
   window.reverseGeocodeCoords = reverseGeocodeCoords;
@@ -934,6 +968,7 @@ if (typeof module !== 'undefined' && module.exports) {
     calculateOrderTotals,
     MARKET_COORDS,
     calculateDistanceKm,
+    calculateServerCompatibleDistanceKm,
     getDeliveryZoneByDistance,
     extractCoordsFromText,
     reverseGeocodeCoords,

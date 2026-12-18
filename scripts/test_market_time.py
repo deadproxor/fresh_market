@@ -46,9 +46,9 @@ var MT = window.FreshMarketMarketTime;
 if (!MT) throw new Error('FreshMarketMarketTime missing');
 
 // Verify Shop's generateOrderNumber logic cleanly matches MT
-function checkCase(name, isoInstant, cutoffTimeStr, expected) {
+function checkCase(name, isoInstant, cutoffTimeStr, expected, reopenTimeStr) {
   var nowMs = Date.parse(isoInstant);
-  var res = MT.computeSchedule({ nowMs: nowMs, cutoffTimeStr: cutoffTimeStr });
+  var res = MT.computeSchedule({ nowMs: nowMs, cutoffTimeStr: cutoffTimeStr, reopenTimeStr: reopenTimeStr || '05:00' });
   if (res.marketDate !== expected.marketDate) {
     throw new Error(name + ': marketDate=' + res.marketDate + ' expected=' + expected.marketDate);
   }
@@ -83,23 +83,51 @@ var cases = [
   ['Year-end Dec 31 23:00', '2026-12-31T23:00:00+07:00', '23:00', { marketDate: '2026-12-31', yymmdd: '261231', isNightCutoff: true,  nextDeliveryDate: '2027-01-02' }],
   ['New-year Jan 01 00:30', '2027-01-01T00:30:00+07:00', '23:00', { marketDate: '2027-01-01', yymmdd: '270101', isNightCutoff: true,  nextDeliveryDate: '2027-01-02' }],
   ['Custom cutoff 21:29',   '2026-12-16T21:29:00+07:00', '21:30', { marketDate: '2026-12-16', yymmdd: '261216', isNightCutoff: false, nextDeliveryDate: '2026-12-17' }],
-  ['Custom cutoff 21:30',   '2026-12-16T21:30:00+07:00', '21:30', { marketDate: '2026-12-16', yymmdd: '261216', isNightCutoff: true,  nextDeliveryDate: '2026-12-18' }]
+  ['Custom cutoff 21:30',   '2026-12-16T21:30:00+07:00', '21:30', { marketDate: '2026-12-16', yymmdd: '261216', isNightCutoff: true,  nextDeliveryDate: '2026-12-18' }],
+  ['Custom reopen 05:59',   '2026-12-16T05:59:00+07:00', '22:00', { marketDate: '2026-12-16', yymmdd: '261216', isNightCutoff: true,  nextDeliveryDate: '2026-12-17' }, '06:00'],
+  ['Custom reopen 06:00',   '2026-12-16T06:00:00+07:00', '22:00', { marketDate: '2026-12-16', yymmdd: '261216', isNightCutoff: false, nextDeliveryDate: '2026-12-17' }, '06:00']
 ];
 
 for (var i = 0; i < cases.length; i++) {
-  checkCase(cases[i][0], cases[i][1], cases[i][2], cases[i][3]);
+  checkCase(cases[i][0], cases[i][1], cases[i][2], cases[i][3], cases[i][4]);
 }
 
 // Verify clockOffsetMs synchronization overrides skewed device clock
 var realInstant = Date.parse('2026-12-16T00:30:00+07:00');
 var skewedDeviceMs = Date.parse('2026-12-15T12:00:00Z');
 var clockOffset = realInstant - skewedDeviceMs;
-var offsetRes = MT.computeSchedule({ nowMs: skewedDeviceMs, clockOffsetMs: clockOffset, cutoffTimeStr: '23:00' });
+var offsetRes = MT.computeSchedule({ nowMs: skewedDeviceMs, clockOffsetMs: clockOffset, cutoffTimeStr: '23:00', reopenTimeStr: '05:00' });
 if (offsetRes.marketDate !== '2026-12-16' || offsetRes.nextDeliveryDate !== '2026-12-17') {
   throw new Error('Clock offset sync failed: ' + JSON.stringify(offsetRes));
 }
 
-print('OK: ' + cases.length + ' boundary cases + clock offset test');
+// Verify server-compatible distance calculation & dynamic DELIVERY_ZONES fee usage
+if (typeof calculateServerCompatibleDistanceKm !== 'function') {
+  throw new Error('calculateServerCompatibleDistanceKm missing');
+}
+if (typeof getDeliveryZoneByDistance !== 'function' || typeof DELIVERY_ZONES !== 'object') {
+  throw new Error('DELIVERY_ZONES / getDeliveryZoneByDistance missing');
+}
+var zeroDist = calculateServerCompatibleDistanceKm(10.6120, 104.1780, 10.6120, 104.1780);
+if (zeroDist !== 0) {
+  throw new Error('Expected zero distance at market coords, got ' + zeroDist);
+}
+var nearbyDist = calculateServerCompatibleDistanceKm(10.6210, 104.1870, 10.6120, 104.1780);
+if (!(nearbyDist > 1.5 && nearbyDist < 2.1)) {
+  throw new Error('Unexpected nearby server-compatible distance: ' + nearbyDist);
+}
+var prevZone2Fee = DELIVERY_ZONES.zone_2.fee;
+try {
+  DELIVERY_ZONES.zone_2.fee = 2.75;
+  var z2 = getDeliveryZoneByDistance(3.0);
+  if (!z2 || z2.zoneId !== 'zone_2' || z2.fee !== 2.75) {
+    throw new Error('getDeliveryZoneByDistance ignored dynamic DELIVERY_ZONES fee: ' + JSON.stringify(z2));
+  }
+} finally {
+  DELIVERY_ZONES.zone_2.fee = prevZone2Fee;
+}
+
+print('OK: ' + cases.length + ' boundary cases + clock offset + delivery quote helpers test');
 """
 
 

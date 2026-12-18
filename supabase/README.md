@@ -88,7 +88,8 @@ supabase/migrations/
 ├── 20261201000000_audit_v5_security_and_consistency.sql # Безопасность RLS/create_order, 100% цены из БД, префикс RP-
 ├── 20261201020000_geo_gate_settings.sql # Настройки Geo-Gate в service_settings + Realtime
 ├── 20261202000000_rate_limit_60s.sql # Единый серверный и клиентский rate-limit 60 секунд в create_order()
-└── 20261203000000_unified_delivery_schedule.sql # Единое серверное правило дедлайна и даты доставки (get_delivery_schedule + create_order) в Asia/Phnom_Penh
+├── 20261203000000_unified_delivery_schedule.sql # Единое серверное правило дедлайна и даты доставки (get_delivery_schedule + create_order) в Asia/Phnom_Penh
+└── 20261204000000_delivery_quote_and_schedule_settings.sql # Единый RPC-расчёт зоны/тарифа доставки (calculate_delivery_quote) + динамические настройки cutoff_time и reopen_time
 ```
 
 ### Применение миграций:

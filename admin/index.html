@@ -24,11 +24,11 @@
     rel="stylesheet" />
 
   <!-- Master Design System, Catalog & Admin Styles -->
-  <link rel="stylesheet" href="../css/components.css?v=1.5.107" />
-  <link rel="stylesheet" href="../css/products.css?v=1.5.107" />
-  <link rel="stylesheet" href="css/admin.css?v=1.5.107" />
-  <script src="../js/shared/branding.js?v=1.5.107"></script>
-  <script src="../js/shared/overlay-templates.js?v=1.5.107"></script>
+  <link rel="stylesheet" href="../css/components.css?v=1.5.108" />
+  <link rel="stylesheet" href="../css/products.css?v=1.5.108" />
+  <link rel="stylesheet" href="css/admin.css?v=1.5.108" />
+  <script src="../js/shared/branding.js?v=1.5.108"></script>
+  <script src="../js/shared/overlay-templates.js?v=1.5.108"></script>
 </head>
 
 <body class="geo-gate-locked" data-overlays="splash:admin,toast">
@@ -741,10 +741,14 @@
               <!-- 3. График работы и временные окна -->
               <div class="form-group" style="margin-bottom: 14px;">
                 <label class="field-label">График приёма и утренней доставки</label>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;">
                   <div>
                     <label style="font-size: 11.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Дедлайн вечернего приёма</label>
                     <input type="time" id="settingOrderCutoffTime" class="text-input" value="23:00" />
+                  </div>
+                  <div>
+                    <label style="font-size: 11.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Открытие утреннего приёма</label>
+                    <input type="time" id="settingOrderReopenTime" class="text-input" value="05:00" />
                   </div>
                   <div>
                     <label style="font-size: 11.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; display: block;">Интервал доставки</label>
@@ -755,7 +759,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="form-field-hint">После дедлайна покупателям предлагается оформить заказ на следующее доступное утро либо очистить корзину.</div>
+                <div class="form-field-hint">После дедлайна до утреннего открытия покупателям предлагается оформить заказ на следующее доступное утро либо очистить корзину.</div>
               </div>
 
               <!-- 4. Способы оплаты -->
@@ -1087,13 +1091,13 @@
     crossorigin="anonymous"></script>
 
   <!-- Core Scripts -->
-  <script src="../js/shared/utils.js?v=1.5.107"></script>
-  <script src="../js/shared/geo-gate.js?v=1.5.107"></script>
-  <script src="../js/shared/categories.js?v=1.5.107"></script>
-  <script src="../js/shared/forms.js?v=1.5.107"></script>
-  <script src="../js/shared/qty-selector.js?v=1.5.107"></script>
-  <script src="js/admin-catalog.js?v=1.5.107"></script>
-  <script src="js/admin-auth.js?v=1.5.107"></script>
+  <script src="../js/shared/utils.js?v=1.5.108"></script>
+  <script src="../js/shared/geo-gate.js?v=1.5.108"></script>
+  <script src="../js/shared/categories.js?v=1.5.108"></script>
+  <script src="../js/shared/forms.js?v=1.5.108"></script>
+  <script src="../js/shared/qty-selector.js?v=1.5.108"></script>
+  <script src="js/admin-catalog.js?v=1.5.108"></script>
+  <script src="js/admin-auth.js?v=1.5.108"></script>
 </body>
 
 </html>
