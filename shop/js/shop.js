@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.108';
+const SHOP_VERSION = '1.5.110';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -168,6 +168,8 @@ class ShopApp {
         } else if (this.currentView === 'orders' && this.cachedUserOrders.length > 0) {
           this.renderOrdersList();
         }
+        this.updateScheduleHeaderUi();
+        this.updateNightCutoffBanner();
       });
     }
   }
@@ -495,6 +497,7 @@ class ShopApp {
         if (data.reopen_time) {
           this.reopenTimeStr = data.reopen_time;
         }
+        this.updateScheduleHeaderUi();
         this.updateNightCutoffBanner();
         return data;
       }
@@ -504,21 +507,31 @@ class ShopApp {
     return null;
   }
 
+  updateScheduleHeaderUi() {
+    const titleEl = document.getElementById('cartScheduleTitle');
+    if (!titleEl) return;
+    const cutoff = this.cutoffTimeStr || '23:00';
+    titleEl.textContent = this.t('shop.schedule_title', `Orders accepted until ${cutoff}`, { cutoff });
+  }
+
   updateNightCutoffBanner() {
+    this.updateScheduleHeaderUi();
     const banner = document.getElementById('cartNightCutoffNotice');
     if (!banner) return;
     if (this.isNightCutoffActive()) {
       const nextDate = this.getNextAvailableDeliveryDate();
       const formattedDate = this.formatDeliveryDateLabel(nextDate);
+      const cutoff = this.cutoffTimeStr || '23:00';
+      const reopen = this.reopenTimeStr || '05:00';
       const titleEl = document.getElementById('cartNightCutoffTitle');
       const descEl = document.getElementById('cartNightCutoffDesc');
       if (titleEl) {
-        titleEl.textContent = window.i18n ? window.i18n.t('dialogs.night_cutoff_title') : '🌙 Прием на утренний закуп закрыт';
+        titleEl.textContent = window.i18n ? window.i18n.t('dialogs.night_cutoff_title') : '🌙 Morning market intake closed';
       }
       if (descEl) {
         descEl.textContent = window.i18n
-          ? window.i18n.t('dialogs.night_cutoff_desc', { date: formattedDate })
-          : `Прием на утренний закуп закрыт в 23:00. Ваш заказ будет оформлен на утро (${formattedDate}) к 05:00.`;
+          ? window.i18n.t('dialogs.night_cutoff_desc', { date: formattedDate, cutoff, reopen })
+          : `Orders for this morning closed at ${cutoff}. You can place your order for the next available market morning (${formattedDate}) at ${reopen}.`;
       }
       banner.style.display = 'block';
     } else {
@@ -641,6 +654,8 @@ class ShopApp {
       this.paymentMethodsText = rules.payment_methods;
     }
     this.updateFloatingCartBar();
+    this.updateScheduleHeaderUi();
+    this.updateNightCutoffBanner();
     if (this.currentView === 'cart') {
       this.prefillCheckoutData();
       this.renderCartModalList();
@@ -1604,6 +1619,10 @@ class ShopApp {
       this.updateCartUi();
       if (this.productBottomSheet && this.productBottomSheet.style.display === 'flex' && this.activeSheetProductId) {
         this.openProductSheet(this.activeSheetProductId);
+      }
+      this.updateScheduleHeaderUi();
+      if (this.onboardingOverlay && this.onboardingOverlay.style.display === 'flex') {
+        this.setSlide(this.currentSlide || 0);
       }
       if (this.currentView === 'cart') {
         this.renderCartModalList();
@@ -2870,9 +2889,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.108', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.108', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.108', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.110', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.110', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.110', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];
@@ -5078,11 +5097,13 @@ class ShopApp {
     if (this.isNightCutoffActive() && !this.nightCutoffConfirmed) {
       const nextDate = this.getNextAvailableDeliveryDate();
       const formattedDate = this.formatDeliveryDateLabel(nextDate);
+      const cutoff = this.cutoffTimeStr || '23:00';
+      const reopen = this.reopenTimeStr || '05:00';
 
-      const title = window.i18n ? window.i18n.t('dialogs.night_cutoff_title') : 'Прием на утренний закуп закрыт';
+      const title = window.i18n ? window.i18n.t('dialogs.night_cutoff_title') : 'Morning market intake closed';
       const desc = window.i18n
-        ? window.i18n.t('dialogs.night_cutoff_desc', { date: formattedDate })
-        : `Прием заявок на сегодняшнее утро завершен в 23:00 (списки закупщика на рынке уже сформированы). Вы можете оформить заказ на следующее доступное утро (${formattedDate}) к 05:00, либо очистить корзину.`;
+        ? window.i18n.t('dialogs.night_cutoff_desc', { date: formattedDate, cutoff, reopen })
+        : `Orders for this morning closed at ${cutoff} (picker shopping lists are already finalized). You can place your order for the next available market morning (${formattedDate}) at ${reopen}, or clear your cart.`;
       const confirmText = window.i18n ? window.i18n.t('dialogs.btn_order_next_day', { date: formattedDate }) : `Заказать на ${formattedDate}`;
       const cancelText = window.i18n ? window.i18n.t('dialogs.btn_clear_cart') : 'Очистить корзину';
 
@@ -5298,7 +5319,11 @@ class ShopApp {
 
     let finalCustomerComment = customerComment;
     if (initialStatus === 'clarify') {
-      const note = `[⚠️ Доставка вне стандартной зоны (~${Number(effectiveDistanceKm).toFixed(1)} км) — уточнить через ${customerMessenger}]`;
+      const note = this.t(
+        'orders.clarify_distance_note',
+        '[⚠️ Delivery outside standard zone (~{distance} km) — clarify via {messenger}]',
+        { distance: Number(effectiveDistanceKm).toFixed(1), messenger: customerMessenger }
+      );
       finalCustomerComment = customerComment ? `${customerComment}\n${note}` : note;
     }
 
@@ -5446,7 +5471,7 @@ class ShopApp {
           throw rpcErr || new Error('RPC create_order failed');
         }
       } else {
-        syncErrorMsg = 'Нет подключения к базе данных';
+        syncErrorMsg = this.t('toasts.sync_no_db', 'No database connection');
       }
     } catch (err) {
       const errMsg = String(err?.message || '');
@@ -5460,7 +5485,7 @@ class ShopApp {
       if (err?.code !== 'P0001' && !/limit|reached|wait|exceeded/i.test(errMsg)) {
         console.debug(this.logPrefix, 'Checkout Supabase error:', err);
       }
-      syncErrorMsg = errMsg || 'Сбой соединения с базой';
+      syncErrorMsg = errMsg || this.t('toasts.sync_connection_failed', 'Database connection failed');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
       this.nightCutoffConfirmed = false;
@@ -7921,8 +7946,8 @@ class ShopApp {
     }
     if (/authentication required|jwt|token.*expired|unauthorized|not authenticated|PGRST301/i.test(rawMsg)) {
       return {
-        title: window.i18n ? window.i18n.t('dialogs.generic_error_title') : 'Внимание',
-        message: window.i18n ? window.i18n.t('toasts.auth_required', 'Сессия входа истекла. Войдите в профиль заново и повторите отправку заказа.') : 'Сессия входа истекла. Войдите в профиль заново и повторите отправку заказа.'
+        title: window.i18n ? window.i18n.t('dialogs.generic_error_title') : 'Notice',
+        message: window.i18n ? window.i18n.t('toasts.auth_expired') : 'Your sign-in session has expired. Please sign in again and retry your order.'
       };
     }
     if (/customer name|delivery address|phone|contacts|required field/i.test(rawMsg)) {

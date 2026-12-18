@@ -1,8 +1,8 @@
 {
   "id": "freshmarket-client-shop",
-  "name": "Riper — Свежие продукты с рынка",
+  "name": "Riper — Fresh Market Delivery",
   "short_name": "Riper",
-  "description": "Заказ и доставка свежих продуктов с рынка",
+  "description": "Order fresh vegetables, fruits, herbs, and produce from the morning market",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

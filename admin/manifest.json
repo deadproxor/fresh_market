@@ -1,8 +1,8 @@
 {
   "id": "freshmarket-admin-workspace",
-  "name": "Riper Закупщик",
-  "short_name": "RP Закупщик",
-  "description": "Служебная панель закупщика Riper (Каталог, Сканер, Заказы)",
+  "name": "Riper Admin",
+  "short_name": "RP Admin",
+  "description": "Riper buyer workspace (Catalog, Scanner, Orders)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

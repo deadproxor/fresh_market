@@ -112,7 +112,11 @@
     "profile": "Profile"
   },
   "shop": {
-    "schedule_title": "Orders accepted until 11 PM",
+    "meta": {
+      "title": "{brand} — Fresh Morning Market Delivery",
+      "description": "Order fresh vegetables, fruits, herbs, and spices from the morning market delivered straight to your door."
+    },
+    "schedule_title": "Orders accepted until {cutoff}",
     "schedule_sub": "Early morning shopping • Delivery 9:00–12:00",
     "card_toggle_title": "Collapse / Expand",
     "loading_title": "Loading products...",
@@ -261,6 +265,7 @@
     "empty_archive_title": "Archive is empty",
     "empty_archive_desc": "Completed and delivered orders will be stored here.",
     "saved_offline_warning": "⚠️ Order {orderNumber} saved locally, but not synced to database: {error}",
+    "clarify_distance_note": "[⚠️ Delivery outside standard zone (~{distance} km) — clarify via {messenger}]",
     "btn_cancel_order": "Cancel order",
     "cancel_confirm_title": "Cancel Order",
     "cancel_confirm_desc": "Are you sure you want to cancel order {orderNumber}?",
@@ -375,6 +380,9 @@
     "location_detected": "📍 Location detected",
     "location_error": "Could not detect location. Please enter address manually",
     "auth_required": "Please sign in with Google or Facebook to place an order",
+    "auth_expired": "Your sign-in session has expired. Please sign in again and retry your order.",
+    "sync_no_db": "No database connection",
+    "sync_connection_failed": "Database connection failed",
     "cart_is_empty": "Cart is empty",
     "app_installed": "🎉 {brand} app installed successfully!",
     "install_hint": "ℹ️ To install: tap 'Share / Menu' in your browser and select 'Add to Home Screen'",
@@ -397,7 +405,7 @@
     "delivery_too_far_title": "Outside Delivery Area",
     "delivery_too_far_desc": "The selected location is more than 10 km from the market. Delivery is not available for this distance. Please select a location within 10 km.",
     "night_cutoff_title": "Morning market intake closed",
-    "night_cutoff_desc": "Orders for this morning closed at 23:00 (picker shopping lists are already finalized). You can place your order for the next available market morning ({date}) at 05:00, or clear your cart.",
+    "night_cutoff_desc": "Orders for this morning closed at {cutoff} (picker shopping lists are already finalized). You can place your order for the next available market morning ({date}) at {reopen}, or clear your cart.",
     "btn_order_next_day": "Order for {date}",
     "btn_clear_cart": "Clear cart",
     "generic_error_title": "Notice",

@@ -248,6 +248,8 @@
      * - [data-i18n-placeholder="key"] -> placeholder
      * - [data-i18n-title="key"] -> title
      * - [data-i18n-alt="key"] -> alt
+     * - [data-i18n-aria-label="key"] -> aria-label
+     * - [data-i18n-content="key"] -> content
      */
     applyToDOM(root = document) {
       if (!root) return;
@@ -306,6 +308,15 @@
         const translated = this.t(key);
         if (translated && translated !== key) {
           el.setAttribute('aria-label', translated);
+        }
+      });
+
+      // content (meta tags)
+      root.querySelectorAll('[data-i18n-content]').forEach(el => {
+        const key = el.getAttribute('data-i18n-content');
+        const translated = this.t(key);
+        if (translated && translated !== key) {
+          el.setAttribute('content', translated);
         }
       });
 

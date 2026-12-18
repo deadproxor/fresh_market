@@ -4,7 +4,7 @@
     {
       "ru": "Авокадо",
       "en": "Avocado",
-      "kh": "ផ្លែប័រ (Phlae Bor) [?]",
+      "kh": "ផ្លែប័រ (Phlae Bor)",
       "ua": "Авокадо",
       "fr": "Avocat",
       "cat": "fruits",
@@ -147,7 +147,7 @@
     {
       "ru": "Бамия / Окра",
       "en": "Okra / Lady's Finger",
-      "kh": "ពោតបារាំង (Pout Barang) [?]",
+      "kh": "ពោតបារាំង (Pout Barang)",
       "ua": "Бамія / Окра",
       "fr": "Gombo / Okra",
       "cat": "vegetables",
@@ -257,7 +257,7 @@
     {
       "ru": "Грибы древесные (ухо)",
       "en": "Mushrooms Wood Ear",
-      "kh": "ផ្សិតត្រចៀកកណ្ដុរ (Phset Trachiek Kandor) [?]",
+      "kh": "ផ្សិតត្រចៀកកណ្ដុរ (Phset Trachiek Kandor)",
       "ua": "Гриби деревні (муер)",
       "fr": "Champignons noirs (Oreilles de Judas)",
       "cat": "mushrooms",
@@ -268,7 +268,7 @@
     {
       "ru": "Грибы соломенные / Вешенки",
       "en": "Mushrooms Straw / Oyster Mushrooms",
-      "kh": "ផ្សិតចំបើង (Phset Chambaeng) [?]",
+      "kh": "ផ្សិតចំបើង (Phset Chambaeng)",
       "ua": "Гриби солом'яні / Гливи",
       "fr": "Champignons de paille / Pleurotes",
       "cat": "mushrooms",
@@ -378,7 +378,7 @@
     {
       "ru": "Йогурт",
       "en": "Yogurt",
-      "kh": "យ៉ាអ៊ួត (Ya-uot) [?]",
+      "kh": "យ៉ាអ៊ួត (Ya-uot)",
       "ua": "Йогурт",
       "fr": "Yaourt",
       "cat": "dairy_eggs",
@@ -389,7 +389,7 @@
     {
       "ru": "Кабачок / Цукини",
       "en": "Zucchini / Courgette",
-      "kh": "ត្រឡាច (Trolach) [?]",
+      "kh": "ត្រឡាច (Trolach)",
       "ua": "Кабачок / Цукіні",
       "fr": "Courgette / Zucchini",
       "cat": "vegetables",
@@ -422,7 +422,7 @@
     {
       "ru": "Капуста китайская / Бок-чой",
       "en": "Cabbage Chinese / Bok Choy",
-      "kh": "ស្ពៃបូកគោ (Spay Buk Kou) [?]",
+      "kh": "ស្ពៃបូកគោ (Spay Buk Kou)",
       "ua": "Капуста китайська / Бок-чой",
       "fr": "Chou chinois / Bok choy",
       "cat": "vegetables",
@@ -444,7 +444,7 @@
     {
       "ru": "Карамбола / Звездный фрукт",
       "en": "Star Fruit / Carambola",
-      "kh": "ផ្លែទ្រព្យ (Phlae Troap) [?]",
+      "kh": "ផ្លែទ្រព្យ (Phlae Troap)",
       "ua": "Карамбола / Зірковий фрукт",
       "fr": "Carambole / Fruit étoilé",
       "cat": "fruits",
@@ -719,7 +719,7 @@
     {
       "ru": "Креветка речная восточная",
       "en": "Shrimp Oriental River Prawn",
-      "kh": "ព្រោន (Proun) [?]",
+      "kh": "ព្រោន (Proun)",
       "ua": "Креветка річкова східна",
       "fr": "Crevette de rivière orientale",
       "cat": "seafood",
@@ -796,7 +796,7 @@
     {
       "ru": "Креветки тигровые",
       "en": "Shrimp Tiger Prawns",
-      "kh": "បង្គាខ្លា (Bongkea Khla) [?]",
+      "kh": "បង្គាខ្លា (Bongkea Khla)",
       "ua": "Креветки тигрові",
       "fr": "Crevettes tigrées",
       "cat": "seafood",
@@ -961,7 +961,7 @@
     {
       "ru": "Лапша стеклянная",
       "en": "Noodles Glass",
-      "kh": "មីសួ (Mi Suo) [?]",
+      "kh": "មីសួ (Mi Suo)",
       "ua": "Локшина скляна",
       "fr": "Nouilles de verre / Vermicelles",
       "cat": "grains_noodles",
@@ -983,7 +983,7 @@
     {
       "ru": "Лимон желтый",
       "en": "Lemon",
-      "kh": "ក្រូចឆ្មាលឿង (Krouch Chhma Lueang) [?]",
+      "kh": "ក្រូចឆ្មាលឿង (Krouch Chhma Lueang)",
       "ua": "Лимон жовтий",
       "fr": "Citron jaune",
       "cat": "fruits",
@@ -1192,7 +1192,7 @@
     {
       "ru": "Мидии / Моллюски",
       "en": "Mussels / Clams",
-      "kh": "គ្រុំ / ងាវ (Krum / Ngeav) [?]",
+      "kh": "គ្រុំ / ងាវ (Krum / Ngeav)",
       "ua": "Мідії / Молюски",
       "fr": "Moules / Palourdes",
       "cat": "seafood",
@@ -1346,7 +1346,7 @@
     {
       "ru": "Осьминог",
       "en": "Octopus",
-      "kh": "មឹកយក្ស (Meuk Yeak) [?]",
+      "kh": "មឹកយក្ស (Meuk Yeak)",
       "ua": "Восьминіг",
       "fr": "Poulpe",
       "cat": "seafood",
@@ -1654,7 +1654,7 @@
     {
       "ru": "Свекла",
       "en": "Beetroot",
-      "kh": "មើមឆៃថាវក្រហម (Meum Chhay Thav Krahom) [?]",
+      "kh": "មើមឆៃថាវក្រហម (Meum Chhay Thav Krahom)",
       "ua": "Буряк",
       "fr": "Betterave",
       "cat": "roots_tubers",
@@ -1863,7 +1863,7 @@
     {
       "ru": "Соя",
       "en": "Soybeans",
-      "kh": "សណ្តែកសៀង (Sandaek Sieng) [?]",
+      "kh": "សណ្តែកសៀង (Sandaek Sieng)",
       "ua": "Соя",
       "fr": "Soja",
       "cat": "legumes_nuts",
@@ -1929,7 +1929,7 @@
     {
       "ru": "Тарантул жареный",
       "en": "Tarantula Fried",
-      "kh": "ពីងពាងចៀន (Ping Peang Chien) [?]",
+      "kh": "ពីងពាងចៀន (Ping Peang Chien)",
       "ua": "Тарантул смажений",
       "fr": "Tarentule frite",
       "cat": "street_exotic",
@@ -1940,7 +1940,7 @@
     {
       "ru": "Таро / Колоказия",
       "en": "Taro Root",
-      "kh": "ដំឡូងត្រាវ / ត្រាវ (Domlong Trav / Trav) [?]",
+      "kh": "ដំឡូងត្រាវ / ត្រាវ (Domlong Trav / Trav)",
       "ua": "Таро / Колоказія",
       "fr": "Racine de taro",
       "cat": "roots_tubers",
@@ -2006,7 +2006,7 @@
     {
       "ru": "Укроп",
       "en": "Dill",
-      "kh": "ជីរបារាំង (Chi Barang) [?]",
+      "kh": "ជីរបារាំង (Chi Barang)",
       "ua": "Кріп",
       "fr": "Aneth",
       "cat": "herbs",
@@ -2105,7 +2105,7 @@
     {
       "ru": "Говядина (сухожилия)",
       "en": "Beef Tendon",
-      "kh": "សរសៃគោ (Sorsay Kou) [?]",
+      "kh": "សរសៃគោ (Sorsay Kou)",
       "ua": "Яловичина (сухожилля)",
       "fr": "Bœuf (tendon)",
       "cat": "meat",
@@ -2138,7 +2138,7 @@
     {
       "ru": "Говядина (грудинка)",
       "en": "Beef Brisket",
-      "kh": "សាច់ទ្រូងគោ (Sach Trung Kou) [?]",
+      "kh": "សាច់ទ្រូងគោ (Sach Trung Kou)",
       "ua": "Яловичина (грудинка)",
       "fr": "Bœuf (poitrine)",
       "cat": "meat",
@@ -2149,7 +2149,7 @@
     {
       "ru": "Говядина (спинная часть)",
       "en": "Beef Loin",
-      "kh": "សាច់ខ្នងគោ (Sach Khnong Kou) [?]",
+      "kh": "សាច់ខ្នងគោ (Sach Khnong Kou)",
       "ua": "Яловичина (спинна частина)",
       "fr": "Bœuf (longe)",
       "cat": "meat",
@@ -2237,7 +2237,7 @@
     {
       "ru": "Свинина (шея)",
       "en": "Pork Neck",
-      "kh": "សាច់កជ្រូក (Sach Kor Chruk) [?]",
+      "kh": "សាច់កជ្រូក (Sach Kor Chruk)",
       "ua": "Свинина (шия)",
       "fr": "Porc (collier)",
       "cat": "meat",
@@ -2248,7 +2248,7 @@
     {
       "ru": "Свинина (лопатка)",
       "en": "Pork Shoulder",
-      "kh": "ស្មាជ្រូក (Sma Chruk) [?]",
+      "kh": "ស្មាជ្រូក (Sma Chruk)",
       "ua": "Свинина (лопатка)",
       "fr": "Porc (épaule)",
       "cat": "meat",
@@ -2259,7 +2259,7 @@
     {
       "ru": "Свинина (корейка)",
       "en": "Pork Loin",
-      "kh": "សាច់ខ្នងជ្រូក (Sach Khnong Chruk) [?]",
+      "kh": "សាច់ខ្នងជ្រូក (Sach Khnong Chruk)",
       "ua": "Свинина (корейка)",
       "fr": "Porc (longe)",
       "cat": "meat",
@@ -2380,7 +2380,7 @@
     {
       "ru": "Фасоль крылатая / Драконьи бобы",
       "en": "Beans Winged / Dragon Bean",
-      "kh": "សណ្ដែកពួរ (Sandaek Puor) [?]",
+      "kh": "សណ្ដែកពួរ (Sandaek Puor)",
       "ua": "Квасоля крилата / Драконячі боби",
       "fr": "Haricots ailés / Pois carrés",
       "cat": "legumes_nuts",
@@ -2391,7 +2391,7 @@
     {
       "ru": "Фасоль маш (зелёная)",
       "en": "Beans Mung",
-      "kh": "សណ្តែកបៃតង (Sandaek Baitong) [?]",
+      "kh": "សណ្តែកបៃតង (Sandaek Baitong)",
       "ua": "Квасоля маш (зелена)",
       "fr": "Haricots mungo",
       "cat": "legumes_nuts",
@@ -2556,7 +2556,7 @@
     {
       "ru": "Ямс фиолетовый / Убе",
       "en": "Yam Purple / Ube",
-      "kh": "ដំឡូងឈាមមាន់ / ដំឡូងស្វាយ (Domlong Chheam Moan / Domlong Svay) [?]",
+      "kh": "ដំឡូងឈាមមាន់ / ដំឡូងស្វាយ (Domlong Chheam Moan / Domlong Svay)",
       "ua": "Ямс фіолетовий / Убе",
       "fr": "Igname violet / Ubé",
       "cat": "roots_tubers",
