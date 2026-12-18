@@ -17,13 +17,27 @@
 
   const DEFAULT_LANG = 'ru';
   const STORAGE_KEY = 'freshmarket_lang';
+  const DICT_CACHE_PREFIX = 'freshmarket_i18n_v1_';
+
+  const SCRIPT_ASSET_VERSION = (() => {
+    try {
+      const src = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
+      const match = src.match(/[?&]v=([^&]+)/);
+      return match ? match[1] : '1';
+    } catch (_) {
+      return '1';
+    }
+  })();
 
   class I18nEngine {
     constructor() {
       this.currentLang = DEFAULT_LANG;
       this.dictionaries = {};
       this.isReady = false;
+      this.hasError = false;
       this.readyCallbacks = [];
+      this._preloadPromise = null;
+      this._initPromise = null;
       this.runtimeTokens = {
         fee: '10',
         cutoff: '23:00',
@@ -40,7 +54,8 @@
         z1_raw: '1',
         z2_raw: '2',
         z3_raw: '3.50',
-        khr_rate: '4000'
+        khr_rate: '4000',
+        ...(typeof window !== 'undefined' && window.__freshMarketRuntimeTokens ? window.__freshMarketRuntimeTokens : {})
       };
     }
 
@@ -110,25 +125,58 @@
       return './locales/';
     }
 
+    readCachedDictionary(lang) {
+      if (this.dictionaries[lang]) return this.dictionaries[lang];
+      try {
+        const key = `${DICT_CACHE_PREFIX}${SCRIPT_ASSET_VERSION}_${lang}`;
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          this.dictionaries[lang] = parsed;
+          return parsed;
+        }
+      } catch (_) { }
+      return null;
+    }
+
+    writeCachedDictionary(lang, data) {
+      if (!data || typeof data !== 'object' || Object.keys(data).length === 0) return;
+      try {
+        const targetKey = `${DICT_CACHE_PREFIX}${SCRIPT_ASSET_VERSION}_${lang}`;
+        localStorage.setItem(targetKey, JSON.stringify(data));
+        // Prune older cached versions for this language
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(DICT_CACHE_PREFIX) && k.endsWith(`_${lang}`) && k !== targetKey) {
+            localStorage.removeItem(k);
+          }
+        }
+      } catch (_) { }
+    }
+
     /**
      * Fetch and cache dictionary JSON for a language
      */
     async loadDictionary(lang) {
-      if (this.dictionaries[lang]) {
-        return this.dictionaries[lang];
+      const cached = this.readCachedDictionary(lang);
+      if (cached) {
+        return cached;
       }
 
       const basePath = this.getLocalesBasePath();
-      const url = `${basePath}${lang}.json`;
+      const url = `${basePath}${lang}.json?v=${encodeURIComponent(SCRIPT_ASSET_VERSION)}`;
 
       try {
-        const resp = await fetch(url, { cache: 'no-cache' });
+        const resp = await fetch(url, { cache: 'default' });
         if (!resp.ok) throw new Error(`HTTP ${resp.status} while fetching ${url}`);
         const data = await resp.json();
         this.dictionaries[lang] = data;
+        this.writeCachedDictionary(lang, data);
         return data;
       } catch (err) {
         console.warn(`[i18n] Failed to load locale "${lang}" from ${url}:`, err);
+        this.hasError = true;
         // Fallback to empty object so we don't crash
         this.dictionaries[lang] = {};
         return this.dictionaries[lang];
@@ -136,33 +184,97 @@
     }
 
     /**
-     * Initialize engine on page load
+     * Eagerly detect language and load dictionaries in <head> before DOMContentLoaded
      */
-    async init() {
-      this.currentLang = this.detectLanguage();
+    preload() {
+      if (this._preloadPromise) return this._preloadPromise;
 
-      // Ensure fallback 'ru' is loaded alongside target language
-      await Promise.all([
+      this.currentLang = this.detectLanguage();
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.setAttribute('lang', this.currentLang);
+      }
+
+      const ruCached = this.readCachedDictionary('ru');
+      const targetCached = this.currentLang === 'ru' ? ruCached : this.readCachedDictionary(this.currentLang);
+
+      if (ruCached && targetCached) {
+        this.isReady = true;
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.classList.remove('i18n-boot-pending');
+        }
+        this._preloadPromise = Promise.resolve(true);
+        return this._preloadPromise;
+      }
+
+      if (typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.classList.add('i18n-boot-pending');
+      }
+
+      const failSafeTimer = (typeof setTimeout === 'function')
+        ? setTimeout(() => {
+            if (typeof document !== 'undefined' && document.documentElement) {
+              document.documentElement.classList.remove('i18n-boot-pending');
+            }
+          }, 2200)
+        : null;
+
+      this._preloadPromise = Promise.all([
         this.loadDictionary('ru'),
         this.currentLang !== 'ru' ? this.loadDictionary(this.currentLang) : Promise.resolve()
-      ]);
-
-      document.documentElement.setAttribute('lang', this.currentLang);
-      this.isReady = true;
-
-      // Apply translations to DOM elements
-      this.applyToDOM();
-
-      // Execute queued callbacks
-      this.readyCallbacks.forEach(cb => {
-        try { cb(this); } catch (e) { console.error(e); }
+      ]).finally(() => {
+        if (failSafeTimer) clearTimeout(failSafeTimer);
       });
-      this.readyCallbacks = [];
 
-      // Auto-mount any language dropdown placeholders on the page
-      this.mountAllLanguageDropdowns();
+      return this._preloadPromise;
+    }
 
-      return this;
+    /**
+     * Initialize engine on page load (idempotent)
+     */
+    async init() {
+      if (this._initPromise) return this._initPromise;
+
+      this._initPromise = (async () => {
+        await this.preload();
+
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.setAttribute('lang', this.currentLang);
+        }
+
+        this.isReady = true;
+
+        // Apply translations to DOM elements
+        this.applyToDOM();
+
+        if (typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.classList.remove('i18n-boot-pending');
+        }
+
+        // Execute queued callbacks
+        this.readyCallbacks.forEach(cb => {
+          try { cb(this); } catch (e) { console.error(e); }
+        });
+        this.readyCallbacks = [];
+
+        // Auto-mount any language dropdown placeholders on the page
+        this.mountAllLanguageDropdowns();
+
+        return this;
+      })();
+
+      return this._initPromise;
+    }
+
+    whenReady(timeoutMs = 2200) {
+      if (this.isReady && typeof document !== 'undefined' && document.readyState !== 'loading') {
+        return Promise.resolve(this);
+      }
+      const p = this._initPromise || this.init();
+      if (!timeoutMs || timeoutMs <= 0) return p;
+      return Promise.race([
+        p,
+        new Promise((resolve) => setTimeout(() => resolve(this), timeoutMs))
+      ]);
     }
 
     onReady(callback) {
@@ -500,9 +612,10 @@
 
   if (typeof window !== 'undefined') {
     window.i18n = i18n;
-    // Auto-init as soon as DOM is ready or immediately if already loaded
+    // Start loading dictionary immediately in <head>, apply to DOM as soon as ready
+    i18n.preload();
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => i18n.init());
+      document.addEventListener('DOMContentLoaded', () => i18n.init(), { once: true });
     } else {
       i18n.init();
     }

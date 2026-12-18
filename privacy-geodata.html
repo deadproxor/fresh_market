@@ -20,8 +20,11 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/components.css?v=1.5.111" />
-  <link rel="stylesheet" href="css/landing.css?v=1.5.111" />
+  <link rel="stylesheet" href="css/components.css?v=1.5.112" />
+  <link rel="stylesheet" href="css/landing.css?v=1.5.112" />
+  <script src="js/shared/utils.js?v=1.5.112"></script>
+  <script src="js/shared/branding.js?v=1.5.112"></script>
+  <script src="js/shared/i18n.js?v=1.5.112"></script>
 
   <style>
     .privacy-page-container {
@@ -198,7 +201,7 @@
         <img src="assets/brand/riper_logo_master.png" alt="Riper" class="landing-brand-logo" />
       </a>
 
-      <div class="landing-header-controls">
+      <div class="landing-header-controls" data-boot-view="content">
         <!-- Language Selector Dropdown -->
         <div data-lang-picker></div>
 
@@ -214,6 +217,8 @@
   <!-- ================= MAIN CONTENT CONTAINER ================= -->
   <main class="privacy-page-container">
     <div class="privacy-card">
+      <div id="privacyBootSkeleton" class="boot-skeleton-mount" style="display: none;"></div>
+      <div data-boot-view="content">
       <div class="privacy-badge">
         <span>🛡️</span>
         <span data-i18n="privacy_geodata.badge_secure">100% Защита данных</span>
@@ -402,12 +407,11 @@
           Riper • Консьерж-доставка свежих продуктов со свежего утреннего рынка
         </span>
       </div>
+      </div>
     </div>
   </main>
 
-  <script src="js/shared/branding.js?v=1.5.111"></script>
-  <script src="js/privacy-geodata.js?v=1.5.111"></script>
-  <script src="js/shared/i18n.js?v=1.5.111"></script>
+  <script src="js/privacy-geodata.js?v=1.5.112"></script>
 </body>
 
 </html>

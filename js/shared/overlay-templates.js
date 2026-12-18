@@ -62,12 +62,16 @@
   // --------------------------------------------------------------------------
   // 2. Оверлей геолокации (#geoGateOverlay)
   // --------------------------------------------------------------------------
-  function getGeoGateHtml({ privacyHref, hasI18n = false, translate } = {}) {
+  function getGeoGateHtml({ privacyHref, hasI18n = false, translate, showSkeleton = false } = {}) {
     const base = getBasePath();
     const resolvedPrivacyHref = privacyHref || `${base}privacy-geodata.html`;
     const brand = getBrandInfo();
     const logoSrc = `${base}${OVERLAY_LOGOS.geoGate}`;
     const t = typeof translate === 'function' ? translate : (k) => k;
+    const skeletonHtml = (showSkeleton && window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.geoGateBody === 'function')
+      ? window.FreshMarketSkeletons.geoGateBody()
+      : '';
+    const textHiddenStyle = showSkeleton ? ' style="display: none;"' : '';
 
     return `
       <div class="geo-gate-card" id="geoGateCard" data-geo-state="checking">
@@ -85,18 +89,20 @@
           <span class="geo-gate-spinner"></span>
         </div>
 
-        <h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title">${t('geo_gate.checking_title')}</h2>
-        <p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc">${t('geo_gate.checking_desc')}</p>
+        <div id="geoGateSkeletonBody"${skeletonHtml ? '' : ' style="display: none;"'}>${skeletonHtml}</div>
+
+        <h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title"${textHiddenStyle}>${showSkeleton ? '' : t('geo_gate.checking_title')}</h2>
+        <p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc"${textHiddenStyle}>${showSkeleton ? '' : t('geo_gate.checking_desc')}</p>
 
         <div class="geo-gate-distance-pill" id="geoGateDistance" style="display: none;"></div>
         <div class="geo-gate-hint" id="geoGateHint" style="display: none;"></div>
 
         <div class="geo-gate-actions" id="geoGateActions" style="display: none;">
-          <button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">${t('geo_gate.btn_enable')}</button>
+          <button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">${showSkeleton ? '' : t('geo_gate.btn_enable')}</button>
         </div>
 
         <!--div class="geo-gate-footer">
-          <a href="${resolvedPrivacyHref}" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">${t('geo_gate.privacy_link')}</a>
+          <a href="${resolvedPrivacyHref}" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">${showSkeleton ? '' : t('geo_gate.privacy_link')}</a>
         </div-->
       </div>
     `;
@@ -158,6 +164,22 @@
     document.body.insertBefore(splash, document.body.firstChild);
   }
 
+  function applyI18nWhenReady(rootEl) {
+    if (!rootEl || !window.i18n) return;
+    const sync = () => {
+      if (typeof window.i18n.applyToDOM === 'function') {
+        window.i18n.applyToDOM(rootEl);
+      }
+    };
+    if (window.i18n.isReady) {
+      sync();
+    } else if (typeof window.i18n.whenReady === 'function') {
+      window.i18n.whenReady().then(sync);
+    } else if (typeof window.i18n.onReady === 'function') {
+      window.i18n.onReady(sync);
+    }
+  }
+
   function mountAlertDialog() {
     if (document.getElementById('alertDialog') || !document.body) return;
     const dialog = createEl('div', {
@@ -169,6 +191,7 @@
       'aria-labelledby': 'dialogTitle'
     }, getAlertDialogHtml());
     document.body.appendChild(dialog);
+    applyI18nWhenReady(dialog);
   }
 
   function mountGeodataDialog() {
@@ -182,6 +205,7 @@
       'aria-labelledby': 'geodataDialogTitle'
     }, getGeodataDialogHtml());
     document.body.appendChild(dialog);
+    applyI18nWhenReady(dialog);
   }
 
   function mountToastContainer() {

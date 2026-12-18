@@ -3,7 +3,7 @@
  * Architecture: Vanilla JS + Supabase Client + PWA Ready
  */
 
-const SHOP_VERSION = '1.5.111';
+const SHOP_VERSION = '1.5.112';
 window.SHOP_VERSION = SHOP_VERSION;
 
 const FAB_ICONS = {
@@ -764,9 +764,13 @@ class ShopApp {
     const splashVersion = document.getElementById('splashVersion');
     if (splashVersion) splashVersion.textContent = `v${SHOP_VERSION}`;
     if (!splash) return;
-    setTimeout(() => {
+    const minDelay = new Promise((resolve) => setTimeout(resolve, 450));
+    const i18nReady = (window.i18n && typeof window.i18n.whenReady === 'function')
+      ? window.i18n.whenReady(2000)
+      : Promise.resolve();
+    Promise.all([minDelay, i18nReady]).finally(() => {
       splash.classList.add('hide');
-    }, 450);
+    });
   }
 
   // ------------------------------------------------------------------------
@@ -2939,9 +2943,9 @@ class ShopApp {
     }
     try {
       const fetchOpts = { cache: 'no-cache' };
-      let resp = await fetch('../data/products_dictionary.json?v=1.5.111', fetchOpts);
-      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.111', fetchOpts);
-      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.111', fetchOpts);
+      let resp = await fetch('../data/products_dictionary.json?v=1.5.112', fetchOpts);
+      if (!resp.ok) resp = await fetch('./data/products_dictionary.json?v=1.5.112', fetchOpts);
+      if (!resp.ok) resp = await fetch('./products_dictionary.json?v=1.5.112', fetchOpts);
       if (resp.ok) {
         const data = await resp.json();
         const core = Array.isArray(data.core) ? data.core : [];

@@ -621,12 +621,84 @@ const FreshMarketSkeletons = (() => {
     });
   }
 
+  function geoGateBody() {
+    return `
+      <div class="skeleton-geo-body" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-title skeleton-geo-title"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-95"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-80"></div>
+        <div class="skeleton-geo-actions">
+          <div class="skeleton-shimmer skeleton-pill skeleton-geo-btn"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function dialogBody() {
+    return `
+      <div class="skeleton-dialog-body" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-title skeleton-w-70"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-95"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-90"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-60"></div>
+        <div class="skeleton-shimmer skeleton-pill skeleton-geo-btn"></div>
+      </div>
+    `;
+  }
+
+  function landingBoot() {
+    return `
+      <div class="skeleton-landing-boot" aria-hidden="true">
+        <div class="canvas-container skeleton-landing-hero">
+          <div class="skeleton-landing-copy">
+            <div class="skeleton-shimmer skeleton-title skeleton-landing-h1"></div>
+            <div class="skeleton-shimmer skeleton-title skeleton-w-80"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-95"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-90"></div>
+            <div class="skeleton-shimmer skeleton-line skeleton-w-70"></div>
+            <div class="skeleton-landing-pills">
+              <div class="skeleton-shimmer skeleton-pill skeleton-landing-cta"></div>
+              <div class="skeleton-shimmer skeleton-pill skeleton-landing-cta-sm"></div>
+            </div>
+            <div class="skeleton-landing-metrics">
+              <div class="skeleton-shimmer skeleton-landing-metric"></div>
+              <div class="skeleton-shimmer skeleton-landing-metric"></div>
+              <div class="skeleton-shimmer skeleton-landing-metric"></div>
+            </div>
+          </div>
+          <div class="skeleton-shimmer skeleton-rect skeleton-landing-media"></div>
+        </div>
+        <div class="canvas-container skeleton-landing-bento">
+          <div class="skeleton-shimmer skeleton-rect skeleton-landing-bento-wide"></div>
+          <div class="skeleton-shimmer skeleton-rect skeleton-landing-bento-card"></div>
+          <div class="skeleton-shimmer skeleton-rect skeleton-landing-bento-card"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function privacyBoot() {
+    return `
+      <div class="skeleton-privacy-boot" aria-hidden="true">
+        <div class="skeleton-shimmer skeleton-pill skeleton-w-30"></div>
+        <div class="skeleton-shimmer skeleton-title skeleton-w-80"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-95"></div>
+        <div class="skeleton-shimmer skeleton-line skeleton-w-70"></div>
+        ${rowCard(3)}
+      </div>
+    `;
+  }
+
   return {
     rowCard,
     categoryGrid,
     filterPills,
     productGrid,
     ordersList,
+    geoGateBody,
+    dialogBody,
+    landingBoot,
+    privacyBoot,
     bindImagePreloaders
   };
 })();
@@ -931,6 +1003,44 @@ const FreshMarketMarketTime = (() => {
 })();
 
 const FreshMarketServiceConfig = (() => {
+  const CONFIG_CACHE_KEY = 'freshmarket_service_config_v1';
+  const CONFIG_CACHE_TTL_MS = 24 * 3600 * 1000;
+  let cachedConfig = null;
+  let hasCacheHit = false;
+  let activeFetchPromise = null;
+
+  function readCachedConfig() {
+    if (cachedConfig) return cachedConfig;
+    try {
+      const raw = localStorage.getItem(CONFIG_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.data && typeof parsed.data === 'object') {
+        const age = Date.now() - Number(parsed.ts || 0);
+        if (age >= 0 && age <= CONFIG_CACHE_TTL_MS) {
+          cachedConfig = normalizeConfig(parsed.data);
+          hasCacheHit = true;
+          return cachedConfig;
+        }
+      }
+    } catch (_) { }
+    return null;
+  }
+
+  function writeCachedConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    try {
+      localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: cfg }));
+    } catch (_) { }
+  }
+
+  function hasCachedConfig() {
+    return hasCacheHit || Boolean(readCachedConfig());
+  }
+
+  function getActiveConfig() {
+    return cachedConfig || readCachedConfig();
+  }
   function formatCompactNumber(val, fallback = 0) {
     const num = Number(val);
     const safe = (Number.isFinite(num) && num >= 0) ? num : fallback;
@@ -1036,6 +1146,10 @@ const FreshMarketServiceConfig = (() => {
 
   function applyConfig(rawConfig, options = {}) {
     const cfg = normalizeConfig(rawConfig);
+    cachedConfig = cfg;
+    if (options.persist !== false) {
+      writeCachedConfig(cfg);
+    }
     if (typeof DELIVERY_ZONES === 'object') {
       DELIVERY_ZONES.zone_1.fee = cfg.zones.zone_1;
       DELIVERY_ZONES.zone_2.fee = cfg.zones.zone_2;
@@ -1046,86 +1160,137 @@ const FreshMarketServiceConfig = (() => {
         window._freshMarketClockOffsetMs = cfg.schedule.server_now_ms - Date.now();
       }
     }
-    if (typeof window !== 'undefined' && window.i18n && typeof window.i18n.setRuntimeTokens === 'function') {
-      window.i18n.setRuntimeTokens(buildRuntimeTokens(cfg), options.reRender !== false);
+    const tokens = buildRuntimeTokens(cfg);
+    if (typeof window !== 'undefined') {
+      window.__freshMarketRuntimeTokens = tokens;
+      if (window.i18n && typeof window.i18n.setRuntimeTokens === 'function') {
+        window.i18n.setRuntimeTokens(tokens, options.reRender !== false);
+      }
+      if (options.emit !== false && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('freshmarket:serviceconfig', { detail: cfg }));
+      }
     }
     return cfg;
   }
 
   async function fetchConfig(sb = null) {
-    if (sb && typeof sb.rpc === 'function') {
+    if (activeFetchPromise && !sb) {
+      return activeFetchPromise;
+    }
+    const run = async () => {
+      if (sb && typeof sb.rpc === 'function') {
+        try {
+          const { data, error } = await sb.rpc('get_service_config');
+          if (!error && data && typeof data === 'object') {
+            return applyConfig(data);
+          }
+        } catch (_) { }
+      }
+
+      const baseUrl = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_URL) || '';
+      const anonKey = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_ANON_KEY) || '';
+      if (!baseUrl || !anonKey || typeof fetch !== 'function') return null;
+
+      const headers = {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        'Content-Type': 'application/json'
+      };
+
       try {
-        const { data, error } = await sb.rpc('get_service_config');
-        if (!error && data && typeof data === 'object') {
-          return applyConfig(data);
+        const rpcResp = await fetch(`${baseUrl}/rest/v1/rpc/get_service_config`, {
+          method: 'POST',
+          headers,
+          body: '{}',
+          cache: 'no-store'
+        });
+        if (rpcResp.ok) {
+          const data = await rpcResp.json();
+          if (data && typeof data === 'object') {
+            return applyConfig(data);
+          }
         }
       } catch (_) { }
-    }
 
-    const baseUrl = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_URL) || '';
-    const anonKey = (typeof window !== 'undefined' && window.FreshMarketConfig && window.FreshMarketConfig.SUPABASE_ANON_KEY) || '';
-    if (!baseUrl || !anonKey || typeof fetch !== 'function') return null;
-
-    const headers = {
-      apikey: anonKey,
-      Authorization: `Bearer ${anonKey}`,
-      'Content-Type': 'application/json'
-    };
-
-    try {
-      const rpcResp = await fetch(`${baseUrl}/rest/v1/rpc/get_service_config`, {
-        method: 'POST',
-        headers,
-        body: '{}',
-        cache: 'no-store'
-      });
-      if (rpcResp.ok) {
-        const data = await rpcResp.json();
-        if (data && typeof data === 'object') {
-          return applyConfig(data);
-        }
-      }
-    } catch (_) { }
-
-    // Graceful fallback if get_service_config migration is not deployed yet
-    try {
-      const [settingsResp, schedResp] = await Promise.all([
-        fetch(`${baseUrl}/rest/v1/service_settings?select=key,value`, { headers, cache: 'no-store' }),
-        fetch(`${baseUrl}/rest/v1/rpc/get_delivery_schedule`, { method: 'POST', headers, body: '{}', cache: 'no-store' })
-      ]);
-      const fallbackRaw = {};
-      if (settingsResp.ok) {
-        const rows = await settingsResp.json();
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            if (row.key === 'khr_rate' && row.value) {
-              const rate = typeof row.value === 'object' ? Number(row.value.rate) : Number(row.value);
-              if (Number.isFinite(rate) && rate > 0) fallbackRaw.khr_rate = rate;
-            } else if (row.key === 'service_rules' && row.value && typeof row.value === 'object') {
-              Object.assign(fallbackRaw, row.value);
+      // Graceful fallback if get_service_config migration is not deployed yet
+      try {
+        const [settingsResp, schedResp] = await Promise.all([
+          fetch(`${baseUrl}/rest/v1/service_settings?select=key,value`, { headers, cache: 'no-store' }),
+          fetch(`${baseUrl}/rest/v1/rpc/get_delivery_schedule`, { method: 'POST', headers, body: '{}', cache: 'no-store' })
+        ]);
+        const fallbackRaw = {};
+        if (settingsResp.ok) {
+          const rows = await settingsResp.json();
+          if (Array.isArray(rows)) {
+            for (const row of rows) {
+              if (row.key === 'khr_rate' && row.value) {
+                const rate = typeof row.value === 'object' ? Number(row.value.rate) : Number(row.value);
+                if (Number.isFinite(rate) && rate > 0) fallbackRaw.khr_rate = rate;
+              } else if (row.key === 'service_rules' && row.value && typeof row.value === 'object') {
+                Object.assign(fallbackRaw, row.value);
+              }
             }
           }
         }
-      }
-      if (schedResp.ok) {
-        const sched = await schedResp.json();
-        if (sched && typeof sched === 'object') {
-          fallbackRaw.schedule = sched;
+        if (schedResp.ok) {
+          const sched = await schedResp.json();
+          if (sched && typeof sched === 'object') {
+            fallbackRaw.schedule = sched;
+          }
         }
-      }
-      if (Object.keys(fallbackRaw).length > 0) {
-        return applyConfig(fallbackRaw);
-      }
-    } catch (_) { }
+        if (Object.keys(fallbackRaw).length > 0) {
+          return applyConfig(fallbackRaw);
+        }
+      } catch (_) { }
 
-    return null;
+      return null;
+    };
+
+    const p = run().finally(() => {
+      if (activeFetchPromise === p) {
+        activeFetchPromise = null;
+      }
+    });
+    if (!sb) activeFetchPromise = p;
+    return p;
+  }
+
+  function preload() {
+    const cached = readCachedConfig();
+    if (cached) {
+      applyConfig(cached, { reRender: false, persist: false, emit: false });
+      // Stale-while-revalidate quietly in the background
+      fetchConfig().catch(() => { });
+      return Promise.resolve(cached);
+    }
+
+    const isLandingPage = typeof window !== 'undefined'
+      && /\/(index\.html)?$/i.test(window.location?.pathname || '')
+      && !/\/(admin|shop)\//i.test(window.location?.pathname || '');
+    if (isLandingPage && typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.classList.add('config-boot-pending');
+      setTimeout(() => {
+        if (document.documentElement) {
+          document.documentElement.classList.remove('config-boot-pending');
+        }
+      }, 1500);
+    }
+
+    return fetchConfig().finally(() => {
+      if (isLandingPage && typeof document !== 'undefined' && document.documentElement) {
+        document.documentElement.classList.remove('config-boot-pending');
+      }
+    });
   }
 
   return {
     normalizeConfig,
     buildRuntimeTokens,
     applyConfig,
-    fetchConfig
+    fetchConfig,
+    getActiveConfig,
+    hasCachedConfig,
+    preload
   };
 })();
 
@@ -1141,6 +1306,7 @@ if (typeof window !== 'undefined') {
   window.FreshMarketSessionStorage = FreshMarketSessionStorage;
   window.FreshMarketMarketTime = FreshMarketMarketTime;
   window.FreshMarketServiceConfig = FreshMarketServiceConfig;
+  FreshMarketServiceConfig.preload();
   window.sanitizeUrl = sanitizeUrl;
   window.escapeHtml = escapeHtml;
   window.generateUUID = generateUUID;

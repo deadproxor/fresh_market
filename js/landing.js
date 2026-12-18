@@ -13,6 +13,17 @@
 })();
 
 document.addEventListener('DOMContentLoaded', function () {
+  var bootSkeletonEl = document.getElementById('landingBootSkeleton');
+  var rootEl = document.documentElement;
+  var hasPendingBoot = rootEl && (
+    rootEl.classList.contains('i18n-boot-pending') ||
+    rootEl.classList.contains('config-boot-pending')
+  );
+  if (hasPendingBoot && bootSkeletonEl && window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.landingBoot === 'function') {
+    bootSkeletonEl.innerHTML = window.FreshMarketSkeletons.landingBoot();
+    bootSkeletonEl.style.display = 'block';
+  }
+
   // 0. Bind shimmer preloaders for landing photos still downloading
   if (window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.bindImagePreloaders === 'function') {
     window.FreshMarketSkeletons.bindImagePreloaders(document);
@@ -432,13 +443,47 @@ document.addEventListener('DOMContentLoaded', function () {
   window.addEventListener('freshmarket:langchange', applyLandingDynamicI18n);
 
   // Sync live service rules, fee rate, delivery zones, and KHR rate from server config
-  if (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.fetchConfig === 'function') {
-    window.FreshMarketServiceConfig.fetchConfig().then(function (cfg) {
-      if (cfg) {
-        applyLandingServiceConfig(cfg);
-      }
-    }).catch(function () { });
+  var cachedCfg = (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.getActiveConfig === 'function')
+    ? window.FreshMarketServiceConfig.getActiveConfig()
+    : null;
+  if (cachedCfg) {
+    applyLandingServiceConfig(cachedCfg);
   }
+
+  window.addEventListener('freshmarket:serviceconfig', function (e) {
+    if (e && e.detail) {
+      applyLandingServiceConfig(e.detail);
+    }
+  });
+
+  var i18nWaitPromise = (window.i18n && typeof window.i18n.whenReady === 'function')
+    ? window.i18n.whenReady(1800)
+    : Promise.resolve();
+  var configWaitPromise = (window.FreshMarketServiceConfig && typeof window.FreshMarketServiceConfig.fetchConfig === 'function')
+    ? Promise.race([
+        window.FreshMarketServiceConfig.fetchConfig().then(function (cfg) {
+          if (cfg) applyLandingServiceConfig(cfg);
+          return cfg;
+        }),
+        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 1500); })
+      ])
+    : Promise.resolve(null);
+
+  Promise.allSettled([i18nWaitPromise, configWaitPromise]).finally(function () {
+    if (rootEl) {
+      rootEl.classList.remove('i18n-boot-pending', 'config-boot-pending');
+    }
+    if (bootSkeletonEl) {
+      bootSkeletonEl.style.display = 'none';
+      bootSkeletonEl.innerHTML = '';
+    }
+    applyLandingDynamicI18n();
+    if (liveMap && typeof liveMap.invalidateSize === 'function') {
+      liveMap.invalidateSize();
+      var readyCam = getFramerCamera();
+      liveMap.setView(readyCam.center, readyCam.zoom, { animate: false });
+    }
+  });
 
   // 5. Global Geo-Gate Enforcement across Landing Page
   if (window.FreshMarketGeoGate && typeof window.FreshMarketGeoGate.init === 'function') {

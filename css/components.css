@@ -5438,3 +5438,51 @@ body.geo-gate-locked .onboarding-overlay {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* Pattern 6: Geo-Gate, Dialog & Boot View Skeletons */
+.skeleton-geo-body,
+.skeleton-dialog-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.skeleton-dialog-body {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.skeleton-geo-title {
+  width: 68%;
+  height: 20px;
+  margin: 0 auto 4px auto;
+}
+
+.skeleton-geo-actions {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.skeleton-geo-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: var(--radius-md, 12px);
+}
+
+.skeleton-privacy-boot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Hide un-localized raw boot content only while structural skeleton is active */
+html.i18n-boot-pending [data-boot-view],
+html.config-boot-pending [data-boot-view="landing"] {
+  display: none !important;
+}
+
+.boot-skeleton-mount {
+  width: 100%;
+}

@@ -84,7 +84,8 @@
         link.textContent = target.fallbackText;
       }
 
-      if (target.useHistoryBack) {
+      if (target.useHistoryBack && !link.dataset.backBound) {
+        link.dataset.backBound = '1';
         link.addEventListener('click', function (e) {
           e.preventDefault();
           window.history.back();
@@ -93,9 +94,36 @@
     });
   }
 
+  function initPrivacyPage() {
+    const bootSkeletonEl = document.getElementById('privacyBootSkeleton');
+    if (window.i18n && !window.i18n.isReady && bootSkeletonEl && window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.privacyBoot === 'function') {
+      bootSkeletonEl.innerHTML = window.FreshMarketSkeletons.privacyBoot();
+      bootSkeletonEl.style.display = 'block';
+    }
+
+    const finishBoot = () => {
+      if (document.documentElement) {
+        document.documentElement.classList.remove('i18n-boot-pending');
+      }
+      if (bootSkeletonEl) {
+        bootSkeletonEl.style.display = 'none';
+        bootSkeletonEl.innerHTML = '';
+      }
+      applyBackLinks();
+    };
+
+    if (window.i18n && typeof window.i18n.whenReady === 'function') {
+      window.i18n.whenReady(2200).finally(finishBoot);
+    } else {
+      finishBoot();
+    }
+  }
+
+  window.addEventListener('freshmarket:langchange', applyBackLinks);
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyBackLinks);
+    document.addEventListener('DOMContentLoaded', initPrivacyPage, { once: true });
   } else {
-    applyBackLinks();
+    initPrivacyPage();
   }
 })();

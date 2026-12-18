@@ -141,10 +141,21 @@
           }
           this.setBodyChildrenInert(true);
         }
-        this.renderState('checking');
+
+        const i18nReadyPromise = (window.i18n && !window.i18n.isReady)
+          ? (typeof window.i18n.whenReady === 'function'
+              ? window.i18n.whenReady(2200)
+              : new Promise((resolve) => window.i18n.onReady(resolve)))
+          : Promise.resolve();
+
+        if (!window.i18n || window.i18n.isReady) {
+          this.renderState('checking');
+        } else {
+          this.renderSkeleton();
+        }
 
         const fetchPromise = this.fetchRemoteConfig();
-        const promises = [fetchPromise];
+        const promises = [fetchPromise, i18nReadyPromise];
         if (options.externalConfigPromise && typeof options.externalConfigPromise.then === 'function') {
           promises.push(options.externalConfigPromise);
         }
@@ -171,16 +182,22 @@
     buildOverlayHtml() {
       const privacyHref = resolvePrivacyHref();
       const hasI18n = Boolean(window.i18n);
+      const showSkeleton = Boolean(window.i18n && !window.i18n.isReady);
 
       if (window.FreshMarketOverlays && typeof window.FreshMarketOverlays.getGeoGateHtml === 'function') {
         return window.FreshMarketOverlays.getGeoGateHtml({
           privacyHref,
           hasI18n,
+          showSkeleton,
           translate: (key) => this.t(key)
         });
       }
 
       const brandName = (window.FreshMarketBrand && window.FreshMarketBrand.current && window.FreshMarketBrand.current.name) || 'Riper';
+      const skeletonHtml = (showSkeleton && window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.geoGateBody === 'function')
+        ? window.FreshMarketSkeletons.geoGateBody()
+        : '';
+      const hiddenStyle = showSkeleton ? ' style="display: none;"' : '';
       return (
         '<div class="geo-gate-card" id="geoGateCard" data-geo-state="checking">' +
         '<div class="geo-gate-top">' +
@@ -193,15 +210,16 @@
         '<div class="geo-gate-indicator" id="geoGateIndicator" aria-hidden="true">' +
         '<span class="geo-gate-spinner"></span>' +
         '</div>' +
-        '<h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title">' + this.t('geo_gate.checking_title') + '</h2>' +
-        '<p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc">' + this.t('geo_gate.checking_desc') + '</p>' +
+        '<div id="geoGateSkeletonBody"' + (skeletonHtml ? '' : ' style="display: none;"') + '>' + skeletonHtml + '</div>' +
+        '<h2 class="geo-gate-title" id="geoGateTitle" data-i18n="geo_gate.checking_title"' + hiddenStyle + '>' + (showSkeleton ? '' : this.t('geo_gate.checking_title')) + '</h2>' +
+        '<p class="geo-gate-desc" id="geoGateDesc" data-i18n="geo_gate.checking_desc"' + hiddenStyle + '>' + (showSkeleton ? '' : this.t('geo_gate.checking_desc')) + '</p>' +
         '<div class="geo-gate-distance-pill" id="geoGateDistance" style="display: none;"></div>' +
         '<div class="geo-gate-hint" id="geoGateHint" style="display: none;"></div>' +
         '<div class="geo-gate-actions" id="geoGateActions" style="display: none;">' +
-        '<button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">' + this.t('geo_gate.btn_enable') + '</button>' +
+        '<button type="button" class="btn btn-primary" id="btnGeoGateRetry" data-i18n="geo_gate.btn_enable">' + (showSkeleton ? '' : this.t('geo_gate.btn_enable')) + '</button>' +
         '</div>' +
         '<!--div class="geo-gate-footer">' +
-        '<a href="' + privacyHref + '" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">' + this.t('geo_gate.privacy_link') + '</a>' +
+        '<a href="' + privacyHref + '" target="_blank" rel="noopener noreferrer" data-i18n="geo_gate.privacy_link">' + (showSkeleton ? '' : this.t('geo_gate.privacy_link')) + '</a>' +
         '</div-->' +
         '</div>'
       );
@@ -235,12 +253,33 @@
       this.overlay = document.getElementById('geoGateOverlay');
       this.card = document.getElementById('geoGateCard');
       this.indicator = document.getElementById('geoGateIndicator');
+      this.skeletonBodyEl = document.getElementById('geoGateSkeletonBody');
       this.titleEl = document.getElementById('geoGateTitle');
       this.descEl = document.getElementById('geoGateDesc');
       this.distanceEl = document.getElementById('geoGateDistance');
       this.hintEl = document.getElementById('geoGateHint');
       this.actionsEl = document.getElementById('geoGateActions');
       this.retryBtn = document.getElementById('btnGeoGateRetry');
+    }
+
+    renderSkeleton() {
+      if (this.card) {
+        this.card.setAttribute('data-geo-state', 'checking');
+      }
+      if (this.indicator) {
+        this.indicator.innerHTML = '<span class="geo-gate-spinner"></span>';
+      }
+      if (this.skeletonBodyEl) {
+        if (!this.skeletonBodyEl.innerHTML.trim() && window.FreshMarketSkeletons && typeof window.FreshMarketSkeletons.geoGateBody === 'function') {
+          this.skeletonBodyEl.innerHTML = window.FreshMarketSkeletons.geoGateBody();
+        }
+        this.skeletonBodyEl.style.display = 'block';
+      }
+      if (this.titleEl) this.titleEl.style.display = 'none';
+      if (this.descEl) this.descEl.style.display = 'none';
+      if (this.distanceEl) this.distanceEl.style.display = 'none';
+      if (this.hintEl) this.hintEl.style.display = 'none';
+      if (this.actionsEl) this.actionsEl.style.display = 'none';
     }
 
     bindEvents() {
@@ -409,6 +448,12 @@
       if (distanceKm !== null && distanceKm !== undefined) {
         this.lastDistanceKm = distanceKm;
       }
+
+      if (this.skeletonBodyEl) {
+        this.skeletonBodyEl.style.display = 'none';
+      }
+      if (this.titleEl) this.titleEl.style.display = '';
+      if (this.descEl) this.descEl.style.display = '';
 
       if (this.card) {
         this.card.setAttribute('data-geo-state', state);
